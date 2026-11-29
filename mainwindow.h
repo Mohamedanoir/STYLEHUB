@@ -45,6 +45,7 @@ private slots:
 private:
     QVector<Client> sortedFiltered() const;
     void refreshTable(const QString &keepId);
+    void changeClientPage(int page);
     Client formData() const;
 
     bool valider(const Client &c, const QString &ancienId = QString());
@@ -67,6 +68,7 @@ private:
     QVector<Client> clients;
     QVector<Commande> commandes;
     QVector<Client> view;
+    int clientPage = 1;
 };
 
 #endif // MAINWINDOW_H

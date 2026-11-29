@@ -38,3 +38,5 @@ HEADERS += maquettes/maquettespage.h \
 
 FORMS += maquettes/maquettespage.ui
 RESOURCES += maquettes/maquettes.qrc
+
+win32: LIBS += -lcrypt32

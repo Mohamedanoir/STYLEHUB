@@ -20,3 +20,5 @@ Le DSN ODBC utilise par le projet est Source_Projet2A. Le lancement ouvre
 directement l'interface en mode apercu si Oracle est deconnecte.
 Pour utiliser Oracle, definir FASHIONOVA_DB_USER et FASHIONOVA_DB_PASSWORD
 dans l'environnement d'execution du projet dans Qt Creator.
+Sous Windows, la copie configuree peut aussi charger les identifiants
+locaux proteges par DPAPI, en l'absence de ces deux variables.

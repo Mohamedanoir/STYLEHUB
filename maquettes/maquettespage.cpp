@@ -6,6 +6,7 @@
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QButtonGroup>
 #include <QComboBox>
 #include <QDir>
 #include <QCoreApplication>
@@ -212,11 +213,40 @@ void MaquettesPage::configurerInterface()
         m_barres->setDonnees(Maquette::top5Frequentes(m_comboDateTop->currentData().toDate()));
     });
 
-    m_sidebar->hide();
-    m_pages->setCurrentWidget(ui->pageMaquettes);
+    // ---- Menu latéral
+    QPixmap logo(":/maquettes/images/logo.png");
+    logo.setDevicePixelRatio(2.0);
+    ui->labelLogo->clear();   // le logo est maintenant dessiné dans l'image du menu (sidebar.png)
+
+    // Image du mannequin + slogan "Fashion is a lifestyle" sous les modules
+    m_imageSidebar = new QLabel(m_sidebar);
+    m_imageSidebar->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_imageSidebar->setStyleSheet("background: transparent;");
+    m_imageSidebar->lower();
+    m_sidebar->installEventFilter(this);
+    ui->layoutSidebar->setSpacing(6);   // espacement régulier entre les boutons
+
+    m_navGroupe = new QButtonGroup(this);
+    const QList<QPushButton *> nav = {ui->btnClients, ui->btnEmployes, ui->btnCommandes,
+                                      ui->btnMaquettes, ui->btnMachines, ui->btnArticles};
+    const QStringList icons = {"users", "employes", "clipboard", "mannequin", "gear", "tag"};
+    for (int i = 0; i < nav.size(); ++i) {
+        nav[i]->setIcon(Icones::iconeDouble(icons[i], Qt::white, NAVY, 22));
+        nav[i]->setIconSize(QSize(22, 22));
+        nav[i]->setFixedHeight(40);
+        m_navGroupe->addButton(nav[i], i);
+    }
+    connect(m_navGroupe, &QButtonGroup::idClicked, this, [this](int index) {
+        ui->btnMaquettes->setChecked(true);
+        if (index != 3)
+            emit navigationRequested(index);
+    });
+    ui->btnMaquettes->setChecked(true);
+    m_pages->setCurrentIndex(3);
 
     // ---- Barre du haut
-    ui->btnMenu->hide();
+    iconeBouton(ui->btnMenu, "menu", TEXTE, 26);
+    connect(ui->btnMenu, &QToolButton::clicked, this, [this] { m_sidebar->setVisible(!m_sidebar->isVisible()); });
     m_rechercheGlobale->addAction(Icones::icone("search", QColor("#8A94A3"), 18), QLineEdit::LeadingPosition);
 
     iconeBouton(ui->btnCloche, "bell", TEXTE, 28);
@@ -237,8 +267,10 @@ void MaquettesPage::configurerInterface()
     ui->btnCompte->setMenu(menuCompte);
     ui->btnCompte->setStyleSheet("QToolButton::menu-indicator { image: none; }");
 
-    // ---- Bannière + en-têtes des cartes
-    ui->banniere->setImage(QPixmap(":/maquettes/images/banniere.png"));
+    // ---- En-têtes et disposition des cartes
+    ui->banniere->hide();
+    ui->layoutMilieu->setStretch(0, 51);
+    ui->layoutMilieu->setStretch(1, 49);
     ui->iconeFormulaire->setPixmap(Icones::pixmap("mannequin", NAVY, 26));
     ui->iconeListe->setPixmap(Icones::pixmap("list", NAVY, 26));
     ui->iconeStats->setPixmap(Icones::pixmap("stats", NAVY, 26));
@@ -309,7 +341,7 @@ void MaquettesPage::configurerInterface()
         connect(edit, &QLineEdit::inputRejected, this, [edit, libelle, exemple]() {
             erreurSaisie(edit, "⚠ " + libelle + " : saisissez un nombre réel (ex : " + exemple + ") — pas de texte !");
         });
-        if (!Maquette::colonnePresente(mesure.getColonne())) {   // colonne non créée dans Oracle
+        if (oracleConnecte && !Maquette::colonnePresente(mesure.getColonne())) {   // colonne non créée dans Oracle
             edit->setEnabled(false);
             edit->setPlaceholderText("colonne absente (voir maquettes_oracle.sql)");
         }
@@ -445,7 +477,7 @@ void MaquettesPage::configurerInterface()
 // ============================================================================
 void MaquettesPage::appliquerStyle()
 {
-    qApp->setStyleSheet(QString(R"(
+    setStyleSheet(QString(R"(
         * { font-family: "Segoe UI", "Arial"; }
         QWidget { font-size: 14px; color: #1B2333; }
         QMainWindow, #zoneDroite, #scrollContents, #scrollMaquettes, QStackedWidget, #pageMaquettes { background: #F7F1EA; }
@@ -1219,6 +1251,50 @@ void MaquettesPage::onCloche()
 //  fenêtre Qt (ex : après un INSERT + COMMIT dans SQL Developer), la liste,
 //  les statistiques et les alertes sont relues dans la table MAQUETTES.
 // ============================================================================
+void MaquettesPage::placerImageSidebar()
+{
+    if (!m_imageSidebar || !m_sidebar) return;
+    static const QPixmap full(":/maquettes/images/sidebar.png");        // 350 x 1600 : logo + fond + mannequin
+    static const QPixmap bas(":/maquettes/images/sidebar_bas.png");     // mannequin seul (haut et bords fondus)
+    if (full.isNull() || bas.isNull()) return;
+
+    const int W = m_sidebar->width();
+    const int H = m_sidebar->height();
+    if (W < 10 || H < 10) return;
+    const qreal dpr = m_sidebar->devicePixelRatioF();
+    const double k  = double(W) / full.width();
+
+    // Découpage vertical de sidebar.png (3 zones) :
+    //  - haute   : médaillon + logo FASHIONOVA
+    //  - centrale: fond bleu nuit (étiré) sur lequel se posent les boutons
+    //  - basse   : portrait du mannequin + « Fashion is a lifestyle » (collé en bas)
+    const int hautSrc  = 262;
+    const int basSrc   = 1100;
+    const int hautDest = int(hautSrc * k);
+
+    // Le portrait occupe tout l'espace libre sous le dernier bouton (largeur max = menu)
+    const int limite   = ui->btnArticles->geometry().bottom() + 8;
+    const double ratio = double(bas.height()) / bas.width();
+    int gh = int(W * ratio);
+    int gw = W;
+    if (gh > H - limite) { gh = qMax(0, H - limite); gw = int(gh / ratio); }
+
+    QPixmap img(QSize(W, H) * dpr);
+    img.setDevicePixelRatio(dpr);
+    img.fill(QColor("#071E35"));
+    QPainter p(&img);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    p.drawPixmap(QRect(0, hautDest - 1, W, H - hautDest + 1), full, QRect(0, hautSrc, full.width(), basSrc - hautSrc));
+    p.drawPixmap(QRect(0, 0, W, hautDest), full, QRect(0, 0, full.width(), hautSrc));
+    if (gh > 40) p.drawPixmap(QRect((W - gw) / 2, H - gh, gw, gh), bas);   // portrait collé en bas
+    p.end();
+
+    m_imageSidebar->setPixmap(img);
+    m_imageSidebar->setGeometry(0, 0, W, H);
+    m_imageSidebar->lower();
+    m_imageSidebar->show();
+}
+
 void MaquettesPage::changeEvent(QEvent *ev)
 {
     QMainWindow::changeEvent(ev);
@@ -1245,5 +1321,8 @@ bool MaquettesPage::eventFilter(QObject *obj, QEvent *ev)
             m_dateCreation->setDate(QDate::currentDate());
     }
 
+    if (obj == m_sidebar && (ev->type() == QEvent::Resize || ev->type() == QEvent::Show
+                             || ev->type() == QEvent::LayoutRequest))
+        placerImageSidebar();
     return QMainWindow::eventFilter(obj, ev);
 }

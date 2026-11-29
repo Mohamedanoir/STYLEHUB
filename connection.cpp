@@ -1,5 +1,7 @@
-﻿#include "connection.h"
+#include "connection.h"
+#include "maquettes/maquette.h"
 #include <QSqlError>
+#include <QSqlQuery>
 #include <QDebug>
 
 Connection& Connection::createInstance()
@@ -26,6 +28,17 @@ bool Connection::createConnect(const QString &username, const QString &password,
     db.setPassword(password);
 
     if (db.open()) {
+        QSet<QString> colonnesMaquettes;
+        QSqlQuery colonnes(db);
+        colonnes.setForwardOnly(true);
+        if (colonnes.exec("SELECT COLUMN_NAME FROM USER_TAB_COLUMNS WHERE TABLE_NAME = 'MAQUETTES'")) {
+            while (colonnes.next())
+                colonnesMaquettes.insert(colonnes.value(0).toString());
+        } else {
+            qWarning() << "Lecture des colonnes de MAQUETTES :" << colonnes.lastError().text();
+        }
+        Maquette::setColonnesMesures(colonnesMaquettes);
+        Maquette::setColonneVues(colonnesMaquettes.contains(QStringLiteral("NB_VUES")));
         qDebug() << "Connexion reussie";
         return true;
     }
@@ -38,4 +51,6 @@ bool Connection::createConnect(const QString &username, const QString &password,
 void Connection::closeConnect()
 {
     db.close();
+    Maquette::setColonnesMesures({});
+    Maquette::setColonneVues(false);
 }

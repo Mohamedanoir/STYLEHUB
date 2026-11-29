@@ -7,6 +7,7 @@
 
 #include "maquette.h"
 
+class QButtonGroup;
 class QComboBox;
 class QDateEdit;
 class QFrame;
@@ -36,6 +37,9 @@ public:
     explicit MaquettesPage(QWidget *parent = nullptr);
     ~MaquettesPage();
 
+signals:
+    void navigationRequested(int index);
+
 protected:
     bool eventFilter(QObject *obj, QEvent *ev) override;
     void changeEvent(QEvent *ev) override;   // retour sur la fenêtre -> recharger depuis Oracle
@@ -64,6 +68,9 @@ private slots:
     void onCloche();
 
 private:
+    void placerImageSidebar();
+    QLabel *m_imageSidebar = nullptr;
+    QButtonGroup *m_navGroupe = nullptr;
 
     // Interface (mainwindow.ui) : réglages faits en code (icônes, ombres, connexions)
     void configurerInterface();

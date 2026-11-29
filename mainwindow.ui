@@ -33,7 +33,7 @@ QPushButton#btnExport { background-color: #0b2a4a; color: white; font-weight: bo
 QTableWidget { background: white; border: 1px solid #e6dccb; gridline-color: #eee6d8; selection-background-color: #efe3cf; selection-color: #0b2a4a; }
 QHeaderView::section { background-color: #f6f1e9; color: #0b2a4a; font-weight: bold; padding: 6px; border: none; border-bottom: 1px solid #e6dccb; }
 QPushButton[page="true"] { background: white; border: 1px solid #e6dccb; border-radius: 6px; min-width: 30px; padding: 6px; color: #0b2a4a; }
-QPushButton#btnPage1 { background-color: #0b2a4a; color: white; }
+QPushButton[page="true"]:checked { background-color: #0b2a4a; color: white; }
 QProgressBar { border: none; background-color: #ebeef2; border-radius: 5px; max-height: 10px; }
 QProgressBar::chunk { background-color: #0b2a4a; border-radius: 5px; }
 QFrame[card="true"] { background: white; border: 1px solid #eee6d8; border-radius: 6px; }

@@ -26,6 +26,8 @@
 #include <QRegularExpressionValidator>
 #include <QSignalBlocker>
 #include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
 #include <QStatusBar>
 #include <QStringList>
 #include <QTextDocument>
@@ -34,6 +36,7 @@
 namespace {
 
 const QString kDateFmt = QStringLiteral("dd/MM/yyyy");
+constexpr int kClientsPerPage = 6;
 
 // couleur de fond / texte de la colonne « Statut »
 QPair<QColor, QColor> statutColors(const QString &type)
@@ -62,6 +65,30 @@ QPair<QColor, QColor> cmdColors(const QString &statut)
     return qMakePair(QColor("#F8DDDD"), QColor("#B03A3A")); // Annulée
 }
 
+void ajouterLigneCommande(QTableWidget *table, const Commande &commande)
+{
+    bool numeroNumerique = false;
+    commande.numero.toULongLong(&numeroNumerique);
+    const QString numero = numeroNumerique ? "CMD-" + commande.numero : commande.numero;
+    const QStringList valeurs = {numero, commande.date, commande.designation,
+        QLocale(QLocale::French).toString(commande.montant, 'f', 2) + " DT", commande.statut};
+    const int row = table->rowCount();
+    table->insertRow(row);
+    for (int col = 0; col < valeurs.size(); ++col) {
+        auto *item = new QTableWidgetItem(valeurs[col].isEmpty() ? QStringLiteral("—") : valeurs[col]);
+        item->setForeground(QColor("#0b2a4a"));
+        if (col == 3)
+            item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        if (col == 4) {
+            const auto colors = cmdColors(commande.statut);
+            item->setBackground(colors.first);
+            item->setForeground(colors.second);
+            item->setTextAlignment(Qt::AlignCenter);
+        }
+        table->setItem(row, col, item);
+    }
+}
+
 // catégorie de vêtement déduite de la désignation d'une commande
 QString categorieCommande(const QString &designation)
 {
@@ -77,6 +104,38 @@ QString categorieCommande(const QString &designation)
     return "Autres";
 }
 
+QVector<Commande> lireCommandesClients()
+{
+    QSqlQuery query;
+    query.setForwardOnly(true);
+    const QString colonnes = "SELECT o.ID_COMMANDE, c.ID_APP, "
+        "TO_CHAR(o.DATE_COMMANDE, 'DD/MM/YYYY'), o.STATUT, o.MONTANT_TOTAL, ";
+    const QString clients = " FROM COMMANDES o JOIN CLIENTS c ON c.ID_CLIENT = o.ID_CLIENT ";
+    if (!query.exec(colonnes + "a.NOM_ARTICLE" + clients
+                    + "LEFT JOIN CONTENIR l ON l.ID_COMMANDE = o.ID_COMMANDE "
+                      "LEFT JOIN ARTICLES a ON a.ID_ARTICLE = l.ID_ARTICLE "
+                      "ORDER BY o.ID_COMMANDE, a.ID_ARTICLE")
+        && !query.exec(colonnes + "NULL" + clients + "ORDER BY o.ID_COMMANDE")) {
+        qWarning() << "Lecture de l'historique Clients :" << query.lastError().text();
+        return {};
+    }
+
+    QVector<Commande> resultat;
+    while (query.next()) {
+        const QString numero = query.value(0).toString();
+        const QString article = query.value(5).toString();
+        if (resultat.isEmpty() || resultat.last().numero != numero) {
+            resultat.append({numero, query.value(1).toString(), query.value(2).toString(),
+                             article, query.value(3).toString(), query.value(4).toDouble()});
+        } else if (!article.isEmpty()) {
+            if (!resultat.last().designation.isEmpty())
+                resultat.last().designation += QStringLiteral(", ");
+            resultat.last().designation += article;
+        }
+    }
+    return resultat;
+}
+
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -86,7 +145,6 @@ MainWindow::MainWindow(QWidget *parent)
     ui->dateInscription->setMaximumDate(QDate::currentDate());
     ui->dateInscription->setDate(QDate::currentDate());
 
-    auto S = [](const char *s) { return QString::fromUtf8(s); };
     // --- clients lus depuis la base Oracle (classe Client)
     const bool oracleConnecte = QSqlDatabase::database(QSqlDatabase::defaultConnection, false).isOpen();
     ui->btnAjouter->setEnabled(oracleConnecte);
@@ -106,24 +164,8 @@ MainWindow::MainWindow(QWidget *parent)
         });
     }
 
-    // --- historique des commandes (données d'exemple)
-    const QString livree  = S("Livrée");
-    const QString annulee = S("Annulée");
-    commandes = {
-        { "CMD-1042", "CL-001", "12/09/2024", S("Robe de soirée sur mesure (satin bleu nuit)"), "En cours", 1850.0 },
-        { "CMD-1019", "CL-001", "02/07/2024", S("Tailleur : veston + pantalon"), livree, 980.0 },
-        { "CMD-0987", "CL-001", "21/05/2024", S("Retouches robe de cocktail"), livree, 120.0 },
-        { "CMD-0954", "CL-001", "30/03/2024", S("Robe de mariée (essayage)"), annulee, 2400.0 },
-        { "CMD-1051", "CL-002", "20/09/2024", S("Chemise sur mesure"), "En attente", 180.0 },
-        { "CMD-1030", "CL-002", "15/08/2024", S("Costume 2 pièces"), livree, 1200.0 },
-        { "CMD-1038", "CL-003", "03/09/2024", S("Robe de soirée"), "En cours", 1450.0 },
-        { "CMD-1025", "CL-003", "28/07/2024", S("Abaya brodée"), livree, 650.0 },
-        { "CMD-1002", "CL-003", "12/06/2024", S("Jupe plissée"), livree, 240.0 },
-        { "CMD-1044", "CL-004", "14/09/2024", S("Costume de mariage"), "En cours", 2100.0 },
-        { "CMD-1033", "CL-005", "25/08/2024", S("Ensemble casual"), livree, 520.0 },
-        { "CMD-1047", "CL-006", "16/09/2024", S("Retouches robe"), "En attente", 90.0 },
-        { "CMD-1011", "CL-006", "12/08/2024", S("Robe cocktail"), livree, 780.0 },
-    };
+    if (oracleConnecte)
+        commandes = lireCommandesClients();
 
     {
         QHeaderView *ch = ui->tableCommandes->horizontalHeader();
@@ -131,11 +173,37 @@ MainWindow::MainWindow(QWidget *parent)
         ch->setSectionResizeMode(2, QHeaderView::Stretch);
         ch->setStretchLastSection(false);
         ui->tableCommandes->verticalHeader()->setDefaultSectionSize(34);
+        ui->tableCommandes->setStyleSheet(QStringLiteral(
+            "QTableWidget { color: #0b2a4a; background-color: white; "
+            "selection-color: #0b2a4a; selection-background-color: #efe3cf; }"));
     }
     connect(ui->comboStatutCmd, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int) { refreshHistorique(); });
-    connect(ui->btnVoirCommandes, &QPushButton::clicked, this, [this] {
-        ui->stackPages->setCurrentIndex(2);
+    auto *commandesLayout = new QVBoxLayout(ui->pageCommandes);
+    auto *titreCommandes = new QLabel(ui->pageCommandes);
+    auto *tableCommandes = new QTableWidget(0, 5, ui->pageCommandes);
+    tableCommandes->setObjectName(QStringLiteral("tableCommandesDetail"));
+    tableCommandes->setHorizontalHeaderLabels(
+        {tr("N° commande"), tr("Date"), tr("Désignation"), tr("Montant"), tr("Statut")});
+    tableCommandes->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tableCommandes->setSelectionBehavior(QAbstractItemView::SelectRows);
+    tableCommandes->verticalHeader()->hide();
+    tableCommandes->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    tableCommandes->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    commandesLayout->addWidget(titreCommandes);
+    commandesLayout->addWidget(tableCommandes);
+
+    const auto afficherCommandes = [this, titreCommandes, tableCommandes](const QString &id) {
+        titreCommandes->setText(id.isEmpty() ? tr("Commandes") : tr("Commandes du client %1").arg(id));
+        tableCommandes->setRowCount(0);
+        for (const auto &commande : commandes) {
+            if (!id.isEmpty() && commande.clientId != id) continue;
+            ajouterLigneCommande(tableCommandes, commande);
+        }
+    };
+    connect(ui->btnVoirCommandes, &QPushButton::clicked, this, [this, afficherCommandes] {
+        afficherCommandes(selectedId());
+        ui->stackPages->setCurrentWidget(ui->pageCommandes);
         ui->btnNavCommandes->setChecked(true);
     });
 
@@ -167,7 +235,15 @@ MainWindow::MainWindow(QWidget *parent)
     QHeaderView *hh = ui->tableClients->horizontalHeader();
     hh->setSectionResizeMode(QHeaderView::Stretch);
     hh->setSectionResizeMode(0, QHeaderView::ResizeToContents); // ID
+    hh->setSectionResizeMode(3, QHeaderView::ResizeToContents); // Téléphone
     hh->setSectionResizeMode(4, QHeaderView::ResizeToContents); // Date
+    hh->setSectionResizeMode(6, QHeaderView::ResizeToContents); // Actions
+    hh->setStretchLastSection(false);
+    ui->tableClients->setSelectionMode(QAbstractItemView::SingleSelection);
+    ui->tableClients->setStyleSheet(QStringLiteral(
+        "QTableWidget { color: #0b2a4a; background-color: white; "
+        "selection-color: #0b2a4a; selection-background-color: #efe3cf; }"
+        "QTableWidget::item:selected { color: #0b2a4a; background-color: #efe3cf; }"));
     hh->setMinimumHeight(44);
     ui->tableClients->verticalHeader()->setDefaultSectionSize(40);
 
@@ -196,6 +272,23 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::onFilterChanged);
     connect(ui->tableClients, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::remplirFormulaire);
+
+    connect(ui->tableClients, &QTableWidget::cellClicked, this, [this](int, int column) {
+        if (column == 6) remplirFormulaire();
+    });
+    connect(ui->tableClients, &QTableWidget::cellDoubleClicked, this, [this](int, int column) {
+        if (column == 6) ui->editNom->setFocus();
+    });
+    const QList<QPushButton *> pages = {ui->btnPage1, ui->btnPage2, ui->btnPage3, ui->btnPage10};
+    for (auto *bouton : pages) {
+        bouton->setCheckable(true);
+        connect(bouton, &QPushButton::clicked, this, [this, bouton] {
+            changeClientPage(bouton->text().toInt());
+        });
+    }
+    connect(ui->btnPagePrev, &QPushButton::clicked, this, [this] { changeClientPage(clientPage - 1); });
+    connect(ui->btnPageNext, &QPushButton::clicked, this, [this] { changeClientPage(clientPage + 1); });
+    ui->btnPageDots->setEnabled(false);
 
     // --- barre du haut
     connect(ui->btnMenu, &QPushButton::clicked, this,
@@ -245,20 +338,39 @@ MainWindow::MainWindow(QWidget *parent)
         ui->btnNavMaquettes, ui->btnNavMachines, ui->btnNavArticles
     };
     for (int i = 0; i < navs.size(); ++i) {
-        connect(navs[i], &QPushButton::clicked, this, [this, i] {
+        connect(navs[i], &QPushButton::clicked, this, [this, i, afficherCommandes] {
+            if (ui->stackPages->widget(i) == ui->pageCommandes) afficherCommandes({});
             ui->stackPages->setCurrentIndex(i);
         });
     }
-    auto *maquettesLayout = new QVBoxLayout(ui->pageMaquettes);
-    maquettesLayout->setContentsMargins(0, 0, 0, 0);
-    connect(ui->stackPages, &QStackedWidget::currentChanged, this, [this, maquettesLayout](int index) {
-        if (ui->stackPages->widget(index) == ui->pageMaquettes && maquettesLayout->count() == 0)
-            maquettesLayout->addWidget(new MaquettesPage(ui->pageMaquettes));
-    });
-    ui->stackPages->setCurrentIndex(0);
-    ui->btnNavClients->setChecked(true);
+    // Chaque module garde sa navigation et son en-tête dans sa propre vue.
+    const QString titreClients = windowTitle();
+    auto *vueClients = takeCentralWidget();
+    vueClients->setStyleSheet(styleSheet());
+    setStyleSheet(QString());
 
-    refreshTable(clients.isEmpty() ? QString() : clients.first().id);
+    auto *modules = new QStackedWidget(this);
+    setCentralWidget(modules);
+    modules->addWidget(vueClients);
+
+    auto *maquettes = new MaquettesPage(modules);
+    modules->addWidget(maquettes);
+    connect(maquettes, &MaquettesPage::navigationRequested, this, [this, navs, afficherCommandes](int index) {
+        if (ui->stackPages->widget(index) == ui->pageCommandes) afficherCommandes({});
+        navs.at(index)->setChecked(true);
+        ui->stackPages->setCurrentIndex(index);
+    });
+    connect(ui->stackPages, &QStackedWidget::currentChanged, this,
+            [this, modules, vueClients, maquettes, titreClients](int index) {
+        const bool afficherMaquettes = ui->stackPages->widget(index) == ui->pageMaquettes;
+        modules->setCurrentWidget(afficherMaquettes ? static_cast<QWidget *>(maquettes) : vueClients);
+        setWindowTitle(afficherMaquettes ? maquettes->windowTitle() : titreClients);
+    });
+    ui->btnNavClients->setChecked(true);
+    ui->stackPages->setCurrentWidget(ui->pageClients);
+
+    const auto premiersClients = sortedFiltered();
+    refreshTable(premiersClients.isEmpty() ? QString() : premiersClients.first().id);
 }
 
 MainWindow::~MainWindow()
@@ -446,7 +558,32 @@ QVector<Client> MainWindow::sortedFiltered() const
 
 void MainWindow::refreshTable(const QString &keepId)
 {
-    view = sortedFiltered();
+    const auto filtres = sortedFiltered();
+    const int totalPages = qMax(1, (int(filtres.size()) + kClientsPerPage - 1) / kClientsPerPage);
+    for (int index = 0; !keepId.isEmpty() && index < filtres.size(); ++index) {
+        if (filtres[index].id == keepId) {
+            clientPage = index / kClientsPerPage + 1;
+            break;
+        }
+    }
+
+    clientPage = qBound(1, clientPage, totalPages);
+    view = filtres.mid((clientPage - 1) * kClientsPerPage, kClientsPerPage);
+
+    const int premiere = qBound(1, clientPage - 1, qMax(1, totalPages - 2));
+    const QList<QPushButton *> pages = {ui->btnPage1, ui->btnPage2, ui->btnPage3};
+    for (int i = 0; i < pages.size(); ++i) {
+        const int numero = premiere + i;
+        pages[i]->setText(QString::number(numero));
+        pages[i]->setVisible(numero <= totalPages);
+        pages[i]->setChecked(numero == clientPage);
+    }
+    ui->btnPage10->setText(QString::number(totalPages));
+    ui->btnPage10->setVisible(premiere + 2 < totalPages);
+    ui->btnPage10->setChecked(false);
+    ui->btnPageDots->setVisible(premiere + 3 < totalPages);
+    ui->btnPagePrev->setEnabled(clientPage > 1);
+    ui->btnPageNext->setEnabled(clientPage < totalPages);
 
     {
         QSignalBlocker blocker(ui->tableClients);
@@ -455,7 +592,8 @@ void MainWindow::refreshTable(const QString &keepId)
             const Client &c = view[r];
             const QStringList cells = { c.id, c.nom, c.prenom, c.tel, c.date, c.type };
             for (int col = 0; col < cells.size(); ++col) {
-                auto *item = new QTableWidgetItem(cells[col]);
+                auto *item = new QTableWidgetItem(cells[col].isEmpty() ? QStringLiteral("—") : cells[col]);
+                item->setForeground(QColor("#0b2a4a"));
                 if (col == 5) {
                     const auto colors = statutColors(c.type);
                     item->setBackground(colors.first);
@@ -464,7 +602,9 @@ void MainWindow::refreshTable(const QString &keepId)
                 }
                 ui->tableClients->setItem(r, col, item);
             }
-            auto *actions = new QTableWidgetItem(QString::fromUtf8("👁   ✎"));
+            auto *actions = new QTableWidgetItem(QStringLiteral("👁  ✎"));
+            actions->setForeground(QColor("#0b2a4a"));
+            actions->setToolTip(QStringLiteral("Sélectionner ce client pour consulter ou modifier sa fiche"));
             actions->setTextAlignment(Qt::AlignCenter);
             ui->tableClients->setItem(r, 6, actions);
         }
@@ -479,12 +619,25 @@ void MainWindow::refreshTable(const QString &keepId)
         }
     }
     if (!found) ui->tableClients->clearSelection();
-    refreshHistorique();
+    remplirFormulaire();
     updateStats();
+}
+
+void MainWindow::changeClientPage(int page)
+{
+    if (page == clientPage) {
+        refreshTable(selectedId());
+        return;
+    }
+    clientPage = page;
+    refreshTable(QString());
+    if (ui->tableClients->rowCount() > 0)
+        ui->tableClients->selectRow(0);
 }
 
 void MainWindow::onFilterChanged()
 {
+    clientPage = 1;
     refreshTable(selectedId());
 }
 
@@ -496,6 +649,7 @@ void MainWindow::refreshHistorique()
     t->setRowCount(0);
 
     const int idx = indexOfId(selectedId());
+    ui->btnVoirCommandes->setEnabled(idx >= 0);
     if (idx < 0) {
         ui->groupHistorique->setTitle(QString::fromUtf8("🧾  Historique du client"));
         ui->lblNbCommandes->setText("Commandes : -");
@@ -569,20 +723,7 @@ void MainWindow::refreshHistorique()
     const QString statut = ui->comboStatutCmd->currentText();
     for (const Commande &cmd : all) {
         if (filtre && cmd.statut != statut) continue;
-        const int r = t->rowCount();
-        t->insertRow(r);
-        t->setItem(r, 0, new QTableWidgetItem(cmd.numero));
-        t->setItem(r, 1, new QTableWidgetItem(cmd.date));
-        t->setItem(r, 2, new QTableWidgetItem(cmd.designation));
-        auto *m = new QTableWidgetItem(fr.toString(cmd.montant, 'f', 2) + " DT");
-        m->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        t->setItem(r, 3, m);
-        auto *st = new QTableWidgetItem(cmd.statut);
-        const auto colors = cmdColors(cmd.statut);
-        st->setBackground(colors.first);
-        st->setForeground(colors.second);
-        st->setTextAlignment(Qt::AlignCenter);
-        t->setItem(r, 4, st);
+        ajouterLigneCommande(t, cmd);
     }
 }
 
@@ -830,7 +971,6 @@ void MainWindow::ajouter()
     clients = Client::lister();
     refreshTable(c.id);
     status("Client " + c.id + QString::fromUtf8(" ajouté."));
-    reinitialiser();
     QMessageBox::information(this, QString::fromUtf8("Ajout réussi"),
         QString::fromUtf8("Le client %1 %2 (%3) a été ajouté avec succès.")
             .arg(c.prenom, c.nom, c.id));
@@ -905,6 +1045,12 @@ void MainWindow::supprimer()
     if (box.clickedButton() != btnSupprimer) return;
 
     if (!Client::supprimer(id)) {
+        if (Client::derniereErreur().contains(QStringLiteral("ORA-02292"))) {
+            QMessageBox::warning(this, QStringLiteral("Client lié à des données"),
+                QStringLiteral("Ce client est lié à des enregistrements, par exemple des commandes. "
+                               "Sa fiche peut être modifiée."));
+            return;
+        }
         QMessageBox::critical(this, QString::fromUtf8("Base de données"),
             QString::fromUtf8("La suppression a échoué. Aucune donnée n'a été supprimée.\n\nDétail : ")
                 + Client::derniereErreur());
@@ -912,6 +1058,7 @@ void MainWindow::supprimer()
     }
     clients = Client::lister();
     refreshTable(QString());
+    reinitialiser();
     status(QString::fromUtf8("Client %1 supprimé.").arg(id));
     QMessageBox::information(this, QString::fromUtf8("Suppression réussie"),
         QString::fromUtf8("Le client %1 %2 (%3) a été supprimé.").arg(c.prenom, c.nom, c.id));
@@ -924,7 +1071,7 @@ void MainWindow::exporterPdf()
     if (path.isEmpty()) return;
 
     QString rows;
-    for (const Client &c : view)
+    for (const Client &c : sortedFiltered())
         rows += "<tr><td>" + c.id.toHtmlEscaped() + "</td><td>" + c.nom.toHtmlEscaped()
               + "</td><td>" + c.prenom.toHtmlEscaped() + "</td><td>" + c.tel.toHtmlEscaped()
               + "</td><td>" + c.date + "</td><td>" + c.type + "</td></tr>";
