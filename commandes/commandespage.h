@@ -89,6 +89,7 @@ private:
     QLineEdit *formIdEdit;
     QLabel *idErrorLabel;
     QLineEdit *formClientCodeEdit;
+    QString codeClientValide;
     QLabel *clientCodeErrorLabel;
     QLineEdit *formClientNameEdit;
     QLabel *clientNameErrorLabel;

@@ -6,6 +6,7 @@
 #include <QWebEngineSettings>
 #endif
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QGridLayout>
@@ -1076,7 +1077,9 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     nameVBox->setSpacing(1);
 
     formClientNameEdit = new QLineEdit;
-    formClientNameEdit->setPlaceholderText("Sarah Ben Ali");
+    formClientNameEdit->setReadOnly(true);
+    formClientNameEdit->setObjectName("nomClientCommande");
+    formClientNameEdit->setPlaceholderText(tr("Nom de la fiche client"));
     connect(formClientNameEdit, &QLineEdit::textChanged, this, &CommandesPage::onClientNameTextChanged);
     nameVBox->addWidget(formClientNameEdit);
 
@@ -1094,9 +1097,36 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     cliVBox->setSpacing(1);
 
     formClientCodeEdit = new QLineEdit;
-    formClientCodeEdit->setPlaceholderText("CL-001");
+    formClientCodeEdit->setObjectName("codeClientCommande");
+    formClientCodeEdit->setPlaceholderText(tr("Ex. CL-001"));
     connect(formClientCodeEdit, &QLineEdit::textChanged, this, &CommandesPage::onClientCodeTextChanged);
-    cliVBox->addWidget(formClientCodeEdit);
+    auto *choix = new QHBoxLayout;
+    auto *bouton = new QPushButton(tr("Choisir"));
+    choix->addWidget(formClientCodeEdit, 1);
+    choix->addWidget(bouton);
+    cliVBox->addLayout(choix);
+    connect(bouton, &QPushButton::clicked, this, [this] {
+        QSqlQuery clients("SELECT ID_APP, TRIM(NOM_CLIENT || ' ' || PRENOM_CLIENT) "
+                          "FROM CLIENTS WHERE ID_APP IS NOT NULL ORDER BY NOM_CLIENT, PRENOM_CLIENT, ID_APP");
+        QStringList noms;
+        QStringList codes;
+        while (clients.next()) {
+            codes.append(clients.value(0).toString());
+            noms.append(clients.value(1).toString() + " — " + codes.last());
+        }
+        clients.finish();
+        if (codes.isEmpty()) {
+            QMessageBox::information(this, tr("Choisir un client"), tr("Créez une fiche dans le module Clients."));
+            return;
+        }
+        const int courant = qMax(0, codes.indexOf(formClientCodeEdit->text()));
+        bool confirme = false;
+        const QString selection = QInputDialog::getItem(this, tr("Choisir un client"), tr("Fiche client"),
+                                                         noms, courant, false, &confirme);
+        const int index = noms.indexOf(selection);
+        if (confirme && index >= 0)
+            formClientCodeEdit->setText(codes.at(index));
+    });
 
     clientCodeErrorLabel = new QLabel;
     clientCodeErrorLabel->setStyleSheet("color: #DC2626; font-size: 8.5px; font-weight: 600;");
@@ -1387,24 +1417,27 @@ void CommandesPage::onClientCodeTextChanged(const QString &text)
 {
     if (!clientCodeErrorLabel || !formClientCodeEdit) return;
 
-    QString upperText = text.toUpper();
+    const QString upperText = text.trimmed().toUpper();
+    codeClientValide.clear();
+    formClientNameEdit->clear();
+    formClientPhoneEdit->clear();
     if (text != upperText) {
         int pos = formClientCodeEdit->cursorPosition();
         formClientCodeEdit->blockSignals(true);
         formClientCodeEdit->setText(upperText);
         formClientCodeEdit->setCursorPosition(pos);
         formClientCodeEdit->blockSignals(false);
-        return;
+
     }
 
-    if (text.isEmpty()) {
+    if (upperText.isEmpty()) {
         clientCodeErrorLabel->hide();
         formClientCodeEdit->setStyleSheet("background-color: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 5px;");
         return;
     }
 
     static const QRegularExpression rx(R"(^CL-\d{3,}$)");
-    if (!rx.match(text).hasMatch()) {
+    if (!rx.match(upperText).hasMatch()) {
         clientCodeErrorLabel->setText("❌ Format requis : CL-001 (Majuscules, tiret '-', au moins 3 chiffres)");
         clientCodeErrorLabel->setStyleSheet("color: #DC2626; font-size: 8.5px; font-weight: 600;");
         clientCodeErrorLabel->show();
@@ -1413,13 +1446,14 @@ void CommandesPage::onClientCodeTextChanged(const QString &text)
         QSqlQuery client;
         client.prepare("SELECT TRIM(NOM_CLIENT || ' ' || PRENOM_CLIENT), TELEPHONE "
                        "FROM CLIENTS WHERE ID_APP = :code");
-        client.bindValue(":code", text);
+        client.bindValue(":code", upperText);
         if (!client.exec() || !client.next()) {
             clientCodeErrorLabel->setText(tr("Client introuvable. Créez sa fiche dans Clients."));
             clientCodeErrorLabel->show();
             formClientCodeEdit->setStyleSheet("background:#FEF2F2; border:1px solid #EF4444;");
             return;
         }
+        codeClientValide = upperText;
         formClientNameEdit->setText(client.value(0).toString());
         formClientPhoneEdit->setText(client.value(1).toString());
         clientCodeErrorLabel->setText(tr("Client trouvé"));
@@ -1599,6 +1633,7 @@ void CommandesPage::recalculerDelaiLivraisonEstime()
 void CommandesPage::onResetOrderForm()
 {
     onBtnAutoGenerateIdClicked();
+    formClientCodeEdit->clear();
     formClientNameEdit->clear();
     formClientPhoneEdit->clear();
     formAmountEdit->clear();
@@ -1616,7 +1651,7 @@ void CommandesPage::onResetOrderForm()
     if (amountErrorLabel) amountErrorLabel->hide();
 
     recalculerDelaiLivraisonEstime();
-    formClientNameEdit->setFocus();
+    formClientCodeEdit->setFocus();
 }
 
 void CommandesPage::onBtnAddClicked()
@@ -1637,10 +1672,10 @@ void CommandesPage::onBtnAddClicked()
         return;
     }
 
-    static const QRegularExpression rxName(R"(^[a-zA-ZÀ-ÿ\s'-]{3,50}$)");
-    if (!rxName.match(name).hasMatch()) {
-        QMessageBox::warning(this, "Nom Client requis", "Veuillez saisir un nom client valide (au moins 3 lettres alphabétiques).");
-        formClientNameEdit->setFocus();
+    if (client.isEmpty() || client != codeClientValide) {
+        QMessageBox::warning(this, tr("Client requis"),
+                             tr("Choisissez une fiche client existante ou créez-la dans le module Clients."));
+        formClientCodeEdit->setFocus();
         return;
     }
 
@@ -1685,7 +1720,7 @@ void CommandesPage::onBtnAddClicked()
         actualiserTableau();
         onResetOrderForm();
     } else {
-        QMessageBox::critical(this, "Erreur", QString("Impossible d'ajouter la commande <b>%1</b>. Cet identifiant existe déjà.").arg(id));
+        QMessageBox::critical(this, "Erreur", QString("Impossible d'ajouter la commande <b>%1</b>. Vérifiez le code client et le numéro de commande.").arg(id));
     }
 }
 
@@ -1705,10 +1740,10 @@ void CommandesPage::onBtnEditClicked()
 
     QString amountStr = formAmountEdit->text().trimmed().replace(",", ".");
 
-    static const QRegularExpression rxName(R"(^[a-zA-ZÀ-ÿ\s'-]{3,50}$)");
-    if (!rxName.match(name).hasMatch()) {
-        QMessageBox::warning(this, "Nom Client requis", "Veuillez saisir un nom client valide.");
-        formClientNameEdit->setFocus();
+    if (client.isEmpty() || client != codeClientValide) {
+        QMessageBox::warning(this, tr("Client requis"),
+                             tr("Choisissez une fiche client existante ou créez-la dans le module Clients."));
+        formClientCodeEdit->setFocus();
         return;
     }
 
