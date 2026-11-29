@@ -12,6 +12,7 @@
 #include <QGridLayout>
 #include <QFrame>
 #include <QScrollArea>
+#include <QShortcut>
 #include <QFile>
 #include <QPixmap>
 #include <QPainter>
@@ -1328,9 +1329,12 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     rightLayout->addWidget(ordersTable, 1);
 
     auto *pageBar = new QHBoxLayout;
-    auto *lblCnt = new QLabel("Synchronisation active");
+    auto *lblCnt = messageListe = new QLabel("Synchronisation active");
     lblCnt->setStyleSheet("color:#64748B; font-size:9.5px;");
     pageBar->addWidget(lblCnt);
+    auto *annuler = new QShortcut(QKeySequence(Qt::Key_Escape), ordersTable);
+    annuler->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(annuler, &QShortcut::activated, this, [this] { definirChoixSuppression(false); });
     pageBar->addStretch();
 
     const QStringList pages = {"<", "1", "2", "3", ">"};
@@ -1633,6 +1637,7 @@ void CommandesPage::recalculerDelaiLivraisonEstime()
 
 void CommandesPage::onResetOrderForm()
 {
+    definirChoixSuppression(false);
     onBtnAutoGenerateIdClicked();
     formClientCodeEdit->clear();
     formClientNameEdit->clear();
@@ -1803,24 +1808,46 @@ void CommandesPage::onBtnEditClicked()
     }
 }
 
+void CommandesPage::definirChoixSuppression(bool actif)
+{
+    choixSuppression = actif;
+    btnDel->setText(actif ? tr("Annuler la suppression") : tr("🗑 Supprimer"));
+    messageListe->setText(actif ? tr("Cliquez sur la commande à supprimer dans le tableau.")
+                                : tr("Synchronisation active"));
+    if (actif) {
+        ordersTable->setCurrentCell(-1, -1);
+        ordersTable->clearSelection();
+        ordersTable->setFocus();
+    }
+}
+
 void CommandesPage::onBtnDeleteClicked()
 {
-    int r = ordersTable->currentRow();
-    if (r < 0) {
-        QMessageBox::warning(this, "Sélection requise", "Veuillez sélectionner une commande à supprimer.");
-        return;
-    }
+    definirChoixSuppression(!choixSuppression);
+}
 
-    QString id = ordersTable->item(r, 1) ? ordersTable->item(r, 1)->text() : "";
-    if (QMessageBox::question(this, "Confirmer suppression", QString("Voulez-vous supprimer définitivement la commande <b>%1</b> ?").arg(id)) == QMessageBox::Yes) {
-        if (cTmp.supprimer(id)) {
-            emit commandesModifiees();
-            actualiserTableau();
-            onResetOrderForm();
-            QMessageBox::information(this, "Suppression réussie", QString("La commande <b>%1</b> a été supprimée avec succès.").arg(id));
-        } else {
-            QMessageBox::critical(this, "Erreur", "Échec de la suppression.");
-        }
+void CommandesPage::supprimerCommandeSelectionnee(int ligne)
+{
+    if (ligne < 0 || ligne >= ordersTable->rowCount() || ordersTable->isRowHidden(ligne))
+        return;
+    const auto *item = ordersTable->item(ligne, 1);
+    if (!item || item->text().isEmpty()) return;
+
+    const QString id = item->text();
+    definirChoixSuppression(false);
+    if (QMessageBox::question(this, tr("Confirmer la suppression"),
+                              tr("Voulez-vous supprimer définitivement la commande %1 ?").arg(id),
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
+
+    if (cTmp.supprimer(id)) {
+        emit commandesModifiees();
+        actualiserTableau();
+        onResetOrderForm();
+        QMessageBox::information(this, tr("Suppression réussie"),
+                                 tr("La commande %1 a été supprimée.").arg(id));
+    } else {
+        QMessageBox::critical(this, tr("Erreur"), tr("Échec de la suppression."));
     }
 }
 
@@ -1870,6 +1897,7 @@ void CommandesPage::toggleSortOrders()
 
 void CommandesPage::afficherClients(const QString &codeClient)
 {
+    definirChoixSuppression(false);
     actualiserTableau();
     searchListe->clear();
     searchEdit->setText(codeClient);
@@ -3204,6 +3232,10 @@ void CommandesPage::updateDetails(int row)
 
 void CommandesPage::selectOrder(int row)
 {
+    if (choixSuppression) {
+        supprimerCommandeSelectionnee(row);
+        return;
+    }
     updateDetails(row);
 }
 

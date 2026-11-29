@@ -115,6 +115,10 @@ private:
     QPushButton *btnAdd;
     QPushButton *btnEdit;
     QPushButton *btnDel;
+    QLabel *messageListe = nullptr;
+    bool choixSuppression = false;
+    void definirChoixSuppression(bool actif);
+    void supprimerCommandeSelectionnee(int ligne);
 
     // Navigation & Table
 
