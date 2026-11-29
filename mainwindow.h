@@ -14,7 +14,7 @@ public:
     ~MainWindow();
 private slots:
     void onAdd();void onMod();void onDel();
-    void reset();void loadData();void refresh();void exportPdf();void onRow();void onImg();
+    void reset();void loadData();void refresh();void exportPdf();void onRow();void onImg();void stockAssistant();
 private:
     void setImg(const QString&p);bool readForm(Article&a);void fill(const Article&a);void stats();
     Ui::MainWindow*ui;                 // généré depuis mainwindow.ui (Qt Designer)

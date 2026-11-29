@@ -368,7 +368,7 @@ QMessageBox QPushButton{background:#0f2d55;color:white;border-radius:6px;padding
                   <item row="0" column="1">
                    <widget class="QLineEdit" name="eId">
                     <property name="placeholderText">
-                     <string>ART001</string>
+                     <string>1</string>
                     </property>
                    </widget>
                   </item>
@@ -490,7 +490,7 @@ QMessageBox QPushButton{background:#0f2d55;color:white;border-radius:6px;padding
                     </item>
                     <item>
                      <property name="text">
-                      <string>ArchivÃ©</string>
+                      <string>Archivé</string>
                      </property>
                     </item>
                    </widget>
@@ -727,6 +727,13 @@ image</string>
                    </property>
                   </widget>
                  </item>
+                <item>
+                 <widget class="QPushButton" name="btnStockForecast">
+                  <property name="minimumSize"><size><width>0</width><height>34</height></size></property>
+                  <property name="cursor"><cursorShape>PointingHandCursor</cursorShape></property>
+                  <property name="text"><string>Prévision du stock</string></property>
+                 </widget>
+                </item>
                  <item>
                   <widget class="QPushButton" name="btnPdf">
                    <property name="minimumSize">

@@ -8,6 +8,7 @@ public:
     Connection();
     bool createconnect();      // true si la connexion est ouverte
     void closeConnect();
+    QString lastError() const;
 private:
     QSqlDatabase db;
 };

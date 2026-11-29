@@ -101,6 +101,40 @@ static void showSelectionAssistant(QWidget *parent, const QVector<Article> &arti
     d.exec();
 }
 
+// Forecasts replenishment from the existing demand score and current stock.
+// The schema has no sales history, so demand is treated as a monthly demand estimate.
+static void showStockAssistant(QWidget *parent, const QVector<Article> &articles){
+    QDialog d(parent);d.setWindowTitle("Prévision du stock et réapprovisionnement");d.resize(820,480);
+    auto *root=new QVBoxLayout(&d);
+    auto *intro=new QLabel("Estimation basée sur l'indicateur Demande (interprété comme une quantité mensuelle). Seuil d'alerte : 15 jours de couverture ; stock cible : 30 jours.");
+    intro->setWordWrap(true);root->addWidget(intro);
+    auto *table=new QTableWidget(0,6);
+    table->setHorizontalHeaderLabels({"Article","Stock actuel","Demande estimée / mois","Couverture","Décision","À commander"});
+    table->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
+    table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->setAlternatingRowColors(true);root->addWidget(table,1);
+    int alerts=0;
+    for(const Article &a:articles){
+        if(a.getSt().compare("Archivé",Qt::CaseInsensitive)==0)continue;
+        const int demand=qMax(0,a.getDem());
+        const double daily=demand/30.0;
+        const double coverage=daily>0?a.getQte()/daily:999.0;
+        const int target=demand;
+        const int order=qMax(0,target-a.getQte());
+        const QString decision=demand==0?(a.getQte()==0?"Vérifier la demande":"Stock suffisant"):
+            (coverage<=15.0?"Réapprovisionner":coverage<=30.0?"À surveiller":"Stock suffisant");
+        if(order>0)++alerts;
+        const int row=table->rowCount();table->insertRow(row);
+        QStringList values{a.getNom(),QString::number(a.getQte()),QString::number(demand),
+            demand==0?"—":QString("%1 j").arg(coverage,0,'f',1),decision,QString::number(order)};
+        for(int col=0;col<values.size();++col)table->setItem(row,col,new QTableWidgetItem(values[col]));
+        if(order>0){table->item(row,4)->setForeground(QColor("#b03a3a"));table->item(row,5)->setForeground(QColor("#b03a3a"));}
+    }
+    auto *summary=new QLabel(QString("%1 article(s) à réapprovisionner. La quantité suggérée ramène le stock à un mois de demande estimée.").arg(alerts));
+    summary->setWordWrap(true);root->addWidget(summary);
+    auto *close=new QPushButton("Fermer");root->addWidget(close,0,Qt::AlignRight);QObject::connect(close,&QPushButton::clicked,&d,&QDialog::accept);
+    d.exec();
+}
+
 MainWindow::MainWindow():ui(new Ui::MainWindow){
     ui->setupUi(this);   // toute l'interface vient de mainwindow.ui
 
@@ -133,7 +167,7 @@ MainWindow::MainWindow():ui(new Ui::MainWindow){
         {"Gestion des Commandes","Du devis à la livraison",{"Chaque commande,","est une promesse","à tenir."}},
         {"Gestion des Maquettes","De l'idée au patron",{"Un beau modèle","commence par","un beau croquis."}},
         {"Gestion des Machines","Parc & maintenance",{"Des machines en forme,","c'est une production","sans surprise."}},
-        {"","",{}}};   // 5 = Articles (page existante)
+        {"","",{}}};   // 5 = Articles
 
      for(int i=0;i<6;++i){
         auto*page=new QWidget;auto*lay=new QVBoxLayout(page);
@@ -176,6 +210,7 @@ MainWindow::MainWindow():ui(new Ui::MainWindow){
     connect(ui->btnReset,&QPushButton::clicked,this,&MainWindow::reset);
     connect(ui->btnPdf,&QPushButton::clicked,this,&MainWindow::exportPdf);
     connect(ui->btnRecommend,&QPushButton::clicked,this,[this]{showSelectionAssistant(this,A);});
+    connect(ui->btnStockForecast,&QPushButton::clicked,this,&MainWindow::stockAssistant);
     connect(ui->search,&QLineEdit::textChanged,this,&MainWindow::refresh);
     connect(ui->cSort,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&MainWindow::refresh);
     connect(ui->gSearch,&QLineEdit::textChanged,ui->search,&QLineEdit::setText);
@@ -198,6 +233,8 @@ MainWindow::MainWindow():ui(new Ui::MainWindow){
 }
 
 MainWindow::~MainWindow(){delete ui;}
+
+void MainWindow::stockAssistant(){showStockAssistant(this,A);}
 
 // Recharge la liste depuis la base Oracle (CRUD : Afficher) puis réaffiche le tableau
 void MainWindow::loadData(){
@@ -241,6 +278,9 @@ void MainWindow::stats(){
 bool MainWindow::readForm(Article&a){
     a={ui->eId->text().trimmed(),ui->eNom->text().trimmed(),ui->cCat->currentText(),ui->sPrix->value(),ui->sQte->value(),ui->dDate->date(),ui->cSt->currentText(),ui->eDesc->toPlainText(),ui->sDem->value(),img};
     if(a.getId().isEmpty()||a.getNom().isEmpty()){QMessageBox::warning(this,"Champs requis","Renseignez l'ID et le nom de l'article.");return false;}
+    static const QRegularExpression idNumerique(QStringLiteral("^[0-9]+$"));
+    if(!idNumerique.match(a.getId()).hasMatch()){QMessageBox::warning(this,"ID invalide","L'ID de l'article doit être numérique pour respecter la clé étrangère CONTENIR.ID_ARTICLE.");return false;}
+    if(a.getPrix()<=0){QMessageBox::warning(this,"Prix invalide","Le prix de l'article doit être supérieur à zéro.");return false;}
     static const QRegularExpression nomValide(QStringLiteral("^[\\p{L}\\p{M}\\p{N} ]+$"));
     if(!nomValide.match(a.getNom()).hasMatch()){QMessageBox::warning(this,"Nom invalide","Le nom peut contenir uniquement des lettres, des chiffres et des espaces.");return false;}
     return true;

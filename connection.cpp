@@ -1,20 +1,30 @@
 #include "connection.h"
 #include <QSqlError>
-#include <QDebug>
+#include <QInputDialog>
+#include <QLineEdit>
 
 Connection::Connection() {}
 
 bool Connection::createconnect()
 {
     db = QSqlDatabase::addDatabase("QODBC");
-    db.setDatabaseName("fashionnova");   // <-- nom de la source ODBC (à adapter)
-    db.setUserName("fashionnova");            // <-- utilisateur Oracle (à adapter)
-    db.setPassword("123456789");             // <-- mot de passe Oracle (à adapter)
+    db.setDatabaseName(qEnvironmentVariable("FASHIONOVA_ODBC_DSN", "fashionnova"));
+    db.setUserName(qEnvironmentVariable("FASHIONOVA_DB_USER", "FASHIONOVA_USER"));
+
+    QString password = qEnvironmentVariable("FASHIONOVA_DB_PASSWORD");
+    if (password.isEmpty()) {
+        bool accepted = false;
+        password = QInputDialog::getText(nullptr, "Connexion Oracle",
+                                         "Mot de passe de FASHIONOVA_USER :",
+                                         QLineEdit::Password, QString(), &accepted);
+        if (!accepted) return false;
+    }
+    db.setPassword(password);
 
     if (db.open())
         return true;
-    qDebug() << "Erreur connexion BD :" << db.lastError().text();
     return false;
 }
 
 void Connection::closeConnect() { db.close(); }
+QString Connection::lastError() const { return db.lastError().text(); }

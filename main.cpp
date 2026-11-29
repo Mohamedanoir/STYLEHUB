@@ -20,11 +20,12 @@ int main(int argc,char*argv[]){
     p.setColor(QPalette::HighlightedText,QColor("#1d2a3a"));
     a.setPalette(p);
     Connection c;
-    if (c.createconnect())
-        QMessageBox::information(nullptr, "Base de données", "Connexion réussie");
-    else
-        QMessageBox::warning(nullptr, "Base de données",
-                             "Connexion à la base Oracle impossible.\nVérifiez le DSN ODBC, l'utilisateur et le mot de passe.");
+    if (!c.createconnect()) {
+        QMessageBox::critical(nullptr, "Connexion Oracle impossible",
+                             "La connexion FASHIONOVA_USER n'a pas pu être ouverte.\n\n" + c.lastError()
+                             + "\n\nVérifiez que le DSN ODBC 'fashionnova' fonctionne et que le mot de passe est correct.");
+        return 1;
+    }
 
     MainWindow w;
     w.show();
