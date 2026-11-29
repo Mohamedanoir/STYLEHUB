@@ -18,7 +18,6 @@ public:
     void actualiser();
 
 signals:
-    void navigationRequested(int index);
     void deconnexionDemandee();
 private slots:
     void addEmployee();

@@ -25,6 +25,7 @@
 #include "commande.h"
 #include "AnimatedBotButton.h"
 
+class QButtonGroup;
 class CarteCommandes;
 
 class CommandesPage : public QMainWindow
@@ -35,16 +36,18 @@ public:
     explicit CommandesPage(QWidget *parent = nullptr);
     ~CommandesPage() override = default;
     void afficherClients(const QString &codeClient = {});
+    QWidget *creerNavigation(QWidget *parent);
+    void selectionnerNavigation(int index);
 
 signals:
     void navigationRequested(int index);
+    void basculerNavigationDemandee();
     void commandesModifiees();
 
 protected:
     void resizeEvent(QResizeEvent *event) override;
 
 private slots:
-    void onSidebarButtonClicked(int id);
     void toggleSortOrders();
     void selectOrder(int row);
     void generateInvoicePdf();
@@ -83,6 +86,7 @@ private slots:
 
 private:
     CommandeAnwer cTmp;
+    QButtonGroup *navigation = nullptr;
 
     // Formulaire de commande
     QFrame *formFrame;
@@ -197,7 +201,6 @@ private:
 
     bool validateTunisianPhoneNumber(const QString &cleanNumber, QString &operatorName);
 
-    QWidget* makeSidebar();
     QWidget* makeHeader();
     QWidget* makeOrdersAndFormCombinedPanel();
     QWidget* makeDetailsPanel();

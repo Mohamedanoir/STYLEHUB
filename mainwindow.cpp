@@ -271,8 +271,6 @@ MainWindow::MainWindow(QWidget *parent)
     ui->btnPageDots->setEnabled(false);
 
     // --- barre du haut
-    connect(ui->btnMenu, &QPushButton::clicked, this,
-            [this] { ui->sidebar->setVisible(!ui->sidebar->isVisible()); });
     connect(ui->btnNotif, &QPushButton::clicked, this, [this] {
         QMessageBox::information(this, "Notifications", "Vous avez 3 nouvelles notifications.");
     });
@@ -320,14 +318,30 @@ MainWindow::MainWindow(QWidget *parent)
     const QString titreClients = windowTitle();
     auto *vueClients = takeCentralWidget();
     vueClients->setStyleSheet(styleSheet());
+    ui->sidebar->hide();
+    ui->btnUser->setText(QStringLiteral("👤 Aziz Abboudi"));
+    ui->btnUser->setStyleSheet("color:#082849; font-weight:700;");
+    ui->btnMenu->setStyleSheet("color:#082849;");
     setStyleSheet(QString());
 
-    auto *modules = new QStackedWidget(this);
-    setCentralWidget(modules);
+    auto *interfaceCommune = new QWidget(this);
+    auto *disposition = new QHBoxLayout(interfaceCommune);
+    disposition->setContentsMargins(0, 0, 0, 0);
+    disposition->setSpacing(0);
+    auto *modules = new QStackedWidget(interfaceCommune);
+    setCentralWidget(interfaceCommune);
     modules->addWidget(vueClients);
 
     auto *maquettes = new MaquettesPage(modules);
     auto *vueCommandes = new CommandesPage(modules);
+    auto *navigation = vueCommandes->creerNavigation(interfaceCommune);
+    disposition->addWidget(navigation);
+    disposition->addWidget(modules, 1);
+    const auto basculerNavigation = [navigation] { navigation->setVisible(!navigation->isVisible()); };
+    connect(ui->btnMenu, &QPushButton::clicked, this, basculerNavigation);
+    connect(maquettes, &MaquettesPage::basculerNavigationDemandee, this, basculerNavigation);
+    connect(maquettes, &MaquettesPage::quitterDemandee, this, &MainWindow::close);
+    connect(vueCommandes, &CommandesPage::basculerNavigationDemandee, this, basculerNavigation);
     modules->addWidget(maquettes);
     modules->addWidget(vueCommandes);
     vueEmployes = new EmployesPage(modules);
@@ -339,6 +353,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     const auto naviguer = [this, navs, vueCommandes, vueArticles, maquettes](int index, const QString &codeClient = {}) {
         navs.at(index)->setChecked(true);
+        vueCommandes->selectionnerNavigation(index);
         if (ui->stackPages->widget(index) == ui->pageCommandes)
             vueCommandes->afficherClients(codeClient);
         else if (ui->stackPages->widget(index) == ui->pageEmployes)
@@ -351,10 +366,7 @@ MainWindow::MainWindow(QWidget *parent)
     };
     for (int i = 0; i < navs.size(); ++i)
         connect(navs[i], &QPushButton::clicked, this, [naviguer, i] { naviguer(i); });
-    connect(maquettes, &MaquettesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
     connect(vueCommandes, &CommandesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
-    connect(vueEmployes, &EmployesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
-    connect(vueArticles, &ArticlesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
     connect(vueEmployes, &EmployesPage::deconnexionDemandee, this, &MainWindow::deconnexionDemandee);
     connect(ui->btnVoirCommandes, &QPushButton::clicked, this,
             [this, naviguer] { naviguer(ui->stackPages->indexOf(ui->pageCommandes), selectedId()); });
@@ -366,6 +378,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(ui->stackPages, &QStackedWidget::currentChanged, this,
             [this, modules, vueClients, maquettes, vueCommandes, vueArticles, titreClients](int index) {
         const auto *page = ui->stackPages->widget(index);
+        ui->btnUser->setVisible(page == ui->pageClients);
         if (page == ui->pageMaquettes) {
             modules->setCurrentWidget(maquettes);
             setWindowTitle(maquettes->windowTitle());

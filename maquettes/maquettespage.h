@@ -7,7 +7,6 @@
 
 #include "maquette.h"
 
-class QButtonGroup;
 class QComboBox;
 class QDateEdit;
 class QFrame;
@@ -40,7 +39,8 @@ public:
     void rechargerEmployes();
 
 signals:
-    void navigationRequested(int index);
+    void basculerNavigationDemandee();
+    void quitterDemandee();
 
 protected:
     bool eventFilter(QObject *obj, QEvent *ev) override;
@@ -70,9 +70,6 @@ private slots:
     void onCloche();
 
 private:
-    void placerImageSidebar();
-    QLabel *m_imageSidebar = nullptr;
-    QButtonGroup *m_navGroupe = nullptr;
 
     // Interface (mainwindow.ui) : réglages faits en code (icônes, ombres, connexions)
     void configurerInterface();
@@ -95,7 +92,6 @@ private:
     Ui::MaquettesPage *ui;
 
     // Raccourcis vers les widgets de mainwindow.ui
-    QWidget        *m_sidebar = nullptr;
     QStackedWidget *m_pages = nullptr;
 
     QLineEdit   *m_rechercheGlobale = nullptr;

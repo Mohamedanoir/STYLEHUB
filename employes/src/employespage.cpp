@@ -40,46 +40,6 @@
 #include <QFileInfo>
 #include <algorithm>
 
-class SideMenuWidget : public QWidget {
-public:
-    explicit SideMenuWidget(QWidget *parent = nullptr) : QWidget(parent) {
-        setObjectName(QStringLiteral("sideMenu"));
-        setFixedWidth(245);
-        setStyleSheet(QStringLiteral(
-            "QWidget#sideMenu{border-image:url(:/employes/assets/sidebar.png) 0 0 0 0 stretch stretch;}"));
-        const QStringList names = {"Clients", "Employés", "Commandes", "Maquettes", "Machines", "Articles"};
-        for (const QString &name : names) {
-            auto *button = new QPushButton(this);
-            button->setToolTip(name);
-            button->setAccessibleName(name);
-            button->setFocusPolicy(Qt::NoFocus);
-            button->setCursor(Qt::PointingHandCursor);
-            button->setStyleSheet(QStringLiteral(
-                "QPushButton{background:transparent;border:0;}"
-                "QPushButton:hover{background:rgba(255,255,255,20);}"));
-            m_buttons.append(button);
-        }
-    }
-
-    QPushButton *button(int index) const { return m_buttons.value(index, nullptr); }
-
-protected:
-    void resizeEvent(QResizeEvent *event) override {
-        QWidget::resizeEvent(event);
-        const qreal scale = height() / 1024.0;
-        const QList<QPair<int, int>> rows = {{190, 56}, {247, 57}, {304, 55},
-                                              {360, 56}, {416, 56}, {472, 57}};
-        for (int i = 0; i < m_buttons.size(); ++i) {
-            const auto row = rows[i];
-            m_buttons[i]->setGeometry(3, qRound(row.first * scale), width() - 6,
-                                      qMax(1, qRound(row.second * scale)));
-        }
-    }
-
-private:
-    QVector<QPushButton *> m_buttons;
-};
-
 class StatsWidget : public QWidget {
 public:
     QList<Employe> *data = nullptr;
@@ -163,8 +123,6 @@ EmployesPage::EmployesPage(QWidget *p):QMainWindow(p){
 void EmployesPage::buildUi(){
     QWidget *central=new QWidget; setCentralWidget(central);
     auto *root=new QHBoxLayout(central); root->setContentsMargins(0,0,0,0); root->setSpacing(0);
-    auto *sidebar = new SideMenuWidget;
-    root->addWidget(sidebar);
     QWidget *right = new QWidget;
     auto *rv = new QVBoxLayout(right);
     rv->setContentsMargins(0, 0, 0, 0);
@@ -183,6 +141,9 @@ void EmployesPage::buildUi(){
     auto *logoutButton = new QPushButton("Deconnexion / Login");
     logoutButton->setStyleSheet(styleButton("#D99A3E"));
     bh->addWidget(logoutButton);
+    auto *nomModule = new QLabel(QStringLiteral("Ela Bn Doula"), bar);
+    nomModule->setStyleSheet("color:#082849; font-weight:700; padding:0 8px;");
+    bh->addWidget(nomModule);
     rv->addWidget(bar);
     QLabel *banner=new QLabel;banner->setPixmap(QPixmap(":/employes/assets/banner.png"));banner->setScaledContents(true);banner->setMinimumHeight(110);rv->addWidget(banner);
 
@@ -247,13 +208,7 @@ void EmployesPage::buildUi(){
     connect(sort, &QComboBox::currentTextChanged, this, [this](const QString &field) { m_sortField = field; refresh(); });
     connect(m_table, &QTableWidget::cellClicked, this, &EmployesPage::rowClicked);
     connect(logoutButton, &QPushButton::clicked, this, &EmployesPage::deconnexionDemandee);
-    connect(sidebar->button(1), &QPushButton::clicked, this, &EmployesPage::actualiser);
-    for (int index : {0, 2, 3, 4, 5}) {
-        connect(sidebar->button(index), &QPushButton::clicked, this, [this, sidebar, index] {
-            sidebar->button(1)->setChecked(true);
-            emit navigationRequested(index);
-        });
-    }
+
 }
 bool EmployesPage::loadEmployees(){
     QString erreur;

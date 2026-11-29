@@ -143,13 +143,8 @@ ArticlesPage::ArticlesPage(QWidget *parent):QMainWindow(parent),ui(new Ui::Artic
 
     // Widgets personnalisés (promus dans Designer)
     ui->banner->setTexts("Gestion des Articles","Du stock à la vente",{"Un stock bien tenu,","c'est une vente","qui se prépare."});
-    // Barre latérale : boutons cochables exclusifs + icônes QPainter (blanc / bleu nuit si coché)
-    {auto*grp=new QButtonGroup(this);grp->setExclusive(true);
-     QPushButton*bt[6]={ui->btnClients,ui->btnEmployes,ui->btnCommandes,ui->btnMaquettes,ui->btnMachines,ui->btnArticles};
-     for(int i=0;i<6;++i){bt[i]->setCheckable(true);bt[i]->setIcon(sideIcon(i));bt[i]->setIconSize(QSize(20,20));
-        bt[i]->setCursor(Qt::PointingHandCursor);grp->addButton(bt[i],i);}
-     ui->btnArticles->setChecked(true);
-
+    ui->side->hide();
+    ui->lblUser->setText(QStringLiteral("Mahmoud"));
      auto *scroll = new QScrollArea(ui->centralwidget);
      scroll->setFrameShape(QFrame::NoFrame);
      scroll->setWidgetResizable(true);
@@ -157,11 +152,6 @@ ArticlesPage::ArticlesPage(QWidget *parent):QMainWindow(parent),ui(new Ui::Artic
      ui->body->setMinimumHeight(720);
      scroll->setWidget(ui->body);
      ui->rightLayout->addWidget(scroll, 1);
-     connect(grp, &QButtonGroup::idClicked, this, [this](int index) {
-         ui->btnArticles->setChecked(true);
-         if (index != 5) emit navigationRequested(index);
-     });
-    }
     ui->chDonut->setMode(ChartWidget::Donut);
     ui->chLine->setMode(ChartWidget::Line);
     ui->chBars->setMode(ChartWidget::Bars);

@@ -681,7 +681,6 @@ CommandesPage::CommandesPage(QWidget *parent)
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
-    rootLayout->addWidget(makeSidebar(), 0);
 
     auto *scrollArea = new QScrollArea;
     scrollArea->setWidgetResizable(true);
@@ -880,16 +879,18 @@ bool CommandesPage::validateTunisianPhoneNumber(const QString &clean, QString &o
     return false;
 }
 
-QWidget* CommandesPage::makeSidebar()
+QWidget *CommandesPage::creerNavigation(QWidget *parent)
 {
     auto *side = new SidebarWidget;
+    side->setParent(parent);
+    side->setObjectName(QStringLiteral("navigationCommune"));
     side->setFixedWidth(208);
 
     auto *ol = new QVBoxLayout(side);
     ol->setContentsMargins(0, 175, 0, 15);
     ol->setSpacing(6);
 
-    auto *btnGroup = new QButtonGroup(side);
+    auto *btnGroup = navigation = new QButtonGroup(side);
     btnGroup->setExclusive(true);
 
     const QStringList labels = {"Clients", "Employés", "Commandes", "Maquettes", "Machines", "Articles"};
@@ -927,23 +928,20 @@ QWidget* CommandesPage::makeSidebar()
         )");
         b->setCheckable(true);
         btnGroup->addButton(b, i);
-        if (i == 2) b->setChecked(true);
+        if (i == 0) b->setChecked(true);
         ol->addWidget(b);
     }
 
-    connect(btnGroup, &QButtonGroup::idClicked, this, [this, btnGroup](int index) {
-        btnGroup->button(2)->setChecked(true);
-        onSidebarButtonClicked(index);
-    });
+    connect(btnGroup, &QButtonGroup::idClicked, this, &CommandesPage::navigationRequested);
     ol->addStretch();
     return side;
 }
 
-void CommandesPage::onSidebarButtonClicked(int id)
+void CommandesPage::selectionnerNavigation(int index)
 {
-    if (id != 2) emit navigationRequested(id);
+    if (auto *bouton = navigation->button(index))
+        bouton->setChecked(true);
 }
-
 QWidget* CommandesPage::makeHeader()
 {
     auto *header = new QWidget;
@@ -953,7 +951,10 @@ QWidget* CommandesPage::makeHeader()
     v->setSpacing(4);
 
     auto *top = new QHBoxLayout;
-    auto *menu = new QLabel("☰");
+    auto *menu = new QPushButton("☰");
+    menu->setFlat(true);
+    menu->setAccessibleName(tr("Afficher ou masquer le menu"));
+    connect(menu, &QPushButton::clicked, this, &CommandesPage::basculerNavigationDemandee);
     menu->setStyleSheet("font-size: 16px; color: #082849; padding-right: 2px;");
     top->addWidget(menu);
 
