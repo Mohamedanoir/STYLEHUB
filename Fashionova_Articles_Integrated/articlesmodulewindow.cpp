@@ -1,6 +1,6 @@
 #include "articlesmodulewindow.h"
 #include "ui_articlesmodulewindow.h"
-#include "Fashionova_Articles_Integrated/articlewidgets.h"
+#include "articlewidgets.h"
 #include "modulepage.h"
 #include <QPdfWriter>
 #include <QTextDocument>

@@ -1096,19 +1096,19 @@ image</string>
   <customwidget>
    <class>BannerWidget</class>
    <extends>QWidget</extends>
-   <header>Fashionova_Articles_Integrated/articlewidgets.h</header>
+   <header>articlewidgets.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>SideWidget</class>
    <extends>QFrame</extends>
-   <header>Fashionova_Articles_Integrated/articlewidgets.h</header>
+   <header>articlewidgets.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>ChartWidget</class>
    <extends>QWidget</extends>
-   <header>Fashionova_Articles_Integrated/articlewidgets.h</header>
+   <header>articlewidgets.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
