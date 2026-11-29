@@ -36,7 +36,14 @@ HEADERS += maquettes/maquettespage.h \
            maquettes/icones.h
 
 FORMS += maquettes/maquettespage.ui
-RESOURCES += maquettes/maquettes.qrc
+RESOURCES += maquettes/maquettes.qrc \
+           maquettes/videos_chapeau_validee.qrc \
+           maquettes/videos_chemise_homme_validee.qrc \
+           maquettes/videos_jupe_validee.qrc \
+           maquettes/videos_pantalon_validee.qrc \
+           maquettes/videos_robe_validee.qrc \
+           maquettes/videos_t_shirt_validee.qrc \
+           maquettes/videos_veste_validee.qrc
 
 SOURCES += commandes/commande.cpp \
            commandes/commandespage.cpp \
@@ -70,3 +77,5 @@ qtHaveModule(webenginewidgets) {
     QT += webenginewidgets
     DEFINES += FASHIONOVA_WEBENGINE
 }
+
+

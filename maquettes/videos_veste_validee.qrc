@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/maquettes">
+        <file>images/veste_validee.mp4</file>
+    </qresource>
+</RCC>
+

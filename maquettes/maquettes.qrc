@@ -26,12 +26,6 @@
         <file>images/chapeau_avant.png</file>
         <file>images/chapeau_vignette1.png</file>
         <file>images/chapeau_vignette2.png</file>
-        <file>images/chapeau_validee.mp4</file>
-        <file>images/chemise_homme_validee.mp4</file>
-        <file>images/jupe_validee.mp4</file>
-        <file>images/pantalon_validee.mp4</file>
-        <file>images/robe_validee.mp4</file>
-        <file>images/t_shirt_validee.mp4</file>
-        <file>images/veste_validee.mp4</file>
     </qresource>
 </RCC>
+

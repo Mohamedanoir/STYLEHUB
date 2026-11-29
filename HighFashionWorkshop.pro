@@ -37,7 +37,14 @@ HEADERS += maquettes/maquettespage.h \
            maquettes/icones.h
 
 FORMS += maquettes/maquettespage.ui
-RESOURCES += maquettes/maquettes.qrc
+RESOURCES += maquettes/maquettes.qrc \
+           maquettes/videos_chapeau_validee.qrc \
+           maquettes/videos_chemise_homme_validee.qrc \
+           maquettes/videos_jupe_validee.qrc \
+           maquettes/videos_pantalon_validee.qrc \
+           maquettes/videos_robe_validee.qrc \
+           maquettes/videos_t_shirt_validee.qrc \
+           maquettes/videos_veste_validee.qrc
 
 win32: LIBS += -lcrypt32
 
@@ -64,4 +71,6 @@ RESOURCES += Fashionova_Articles_Integrated/articlesresources.qrc
 
 SOURCES += commandes/cartecommandes.cpp
 HEADERS += commandes/cartecommandes.h
+
+
 

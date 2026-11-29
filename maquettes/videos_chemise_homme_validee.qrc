@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/maquettes">
+        <file>images/chemise_homme_validee.mp4</file>
+    </qresource>
+</RCC>
+
