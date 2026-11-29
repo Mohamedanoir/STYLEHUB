@@ -1,9 +1,8 @@
-FashionNova - module Clients et schema Oracle
+FashionNova - modules Clients et Maquettes
 ============================================
 
-Ouvrir HighFashionWorkshop.pro avec Qt Creator.
-Le projet contient actuellement le module Clients ; les autres tables sont creees
-pour preparer l'integration future des autres modules.
+Ouvrir HighFashionWorkshop.pro avec Qt Creator et un kit Qt avec Qt Multimedia.
+Le menu lateral donne acces aux modules Clients et Maquettes.
 
 Base Oracle
 -----------
@@ -12,7 +11,8 @@ Base Oracle
    migration_ajout_remarques.sql une seule fois.
 3. Executer fashionova_oracle.sql une seule fois pour creer EMPLOYES, MACHINES,
    COMMANDES, MAQUETTES, ARTICLES, CONTENIR et leurs relations.
-4. Les tables existantes ne sont pas supprimees par ces scripts.
+4. Executer migration_maquettes_v18.sql dans le meme schema apres la
+   creation de la table MAQUETTES pour ajouter les champs du module v18.
 
 Connexion Qt / ODBC
 -------------------

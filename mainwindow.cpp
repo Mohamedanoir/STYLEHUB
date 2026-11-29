@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "statswidgets.h"
+#include "maquettes/maquettespage.h"
 
 #include <QColor>
 #include <QDate>
@@ -232,7 +233,6 @@ MainWindow::MainWindow(QWidget *parent)
     updateStats();
 
     // --- navigation : chaque bouton ouvre sa page dans le QStackedWidget
-    //     0 = Clients (interface complète), 1..5 = pages blanches à intégrer
     const QList<QPushButton *> navs = {
         ui->btnNavClients, ui->btnNavEmployes, ui->btnNavCommandes,
         ui->btnNavMaquettes, ui->btnNavMachines, ui->btnNavArticles
@@ -242,6 +242,12 @@ MainWindow::MainWindow(QWidget *parent)
             ui->stackPages->setCurrentIndex(i);
         });
     }
+    auto *maquettesLayout = new QVBoxLayout(ui->pageMaquettes);
+    maquettesLayout->setContentsMargins(0, 0, 0, 0);
+    connect(ui->stackPages, &QStackedWidget::currentChanged, this, [this, maquettesLayout](int index) {
+        if (ui->stackPages->widget(index) == ui->pageMaquettes && maquettesLayout->count() == 0)
+            maquettesLayout->addWidget(new MaquettesPage(ui->pageMaquettes));
+    });
     ui->stackPages->setCurrentIndex(0);
     ui->btnNavClients->setChecked(true);
 

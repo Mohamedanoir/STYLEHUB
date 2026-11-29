@@ -1,0 +1,37 @@
+<RCC>
+    <qresource prefix="/maquettes">
+        <file>images/logo.png</file>
+        <file>images/sidebar_bas.png</file>
+        <file>images/sidebar.png</file>
+        <file>images/banniere.png</file>
+        <file>images/chevron.png</file>
+        <file>images/robe_avant.png</file>
+        <file>images/robe_vignette1.png</file>
+        <file>images/robe_vignette2.png</file>
+        <file>images/veste_avant.png</file>
+        <file>images/veste_vignette1.png</file>
+        <file>images/veste_vignette2.png</file>
+        <file>images/jupe_avant.png</file>
+        <file>images/jupe_vignette1.png</file>
+        <file>images/jupe_vignette2.png</file>
+        <file>images/pantalon_avant.png</file>
+        <file>images/pantalon_vignette1.png</file>
+        <file>images/pantalon_vignette2.png</file>
+        <file>images/t_shirt_avant.png</file>
+        <file>images/t_shirt_vignette1.png</file>
+        <file>images/t_shirt_vignette2.png</file>
+        <file>images/chemise_homme_avant.png</file>
+        <file>images/chemise_homme_vignette1.png</file>
+        <file>images/chemise_homme_vignette2.png</file>
+        <file>images/chapeau_avant.png</file>
+        <file>images/chapeau_vignette1.png</file>
+        <file>images/chapeau_vignette2.png</file>
+        <file>images/chapeau_validee.mp4</file>
+        <file>images/chemise_homme_validee.mp4</file>
+        <file>images/jupe_validee.mp4</file>
+        <file>images/pantalon_validee.mp4</file>
+        <file>images/robe_validee.mp4</file>
+        <file>images/t_shirt_validee.mp4</file>
+        <file>images/veste_validee.mp4</file>
+    </qresource>
+</RCC>

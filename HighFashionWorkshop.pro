@@ -1,4 +1,4 @@
- QT += widgets sql
+QT += widgets sql multimedia
 
 CONFIG += c++17
 TEMPLATE = app
@@ -21,3 +21,20 @@ HEADERS += mainwindow.h \
 FORMS += mainwindow.ui
 
 RESOURCES += resources.qrc
+
+INCLUDEPATH += $$PWD/maquettes
+
+SOURCES += maquettes/maquettespage.cpp \
+           maquettes/maquette.cpp \
+           maquettes/widgets.cpp \
+           maquettes/statwidgets.cpp \
+           maquettes/icones.cpp
+
+HEADERS += maquettes/maquettespage.h \
+           maquettes/maquette.h \
+           maquettes/widgets.h \
+           maquettes/statwidgets.h \
+           maquettes/icones.h
+
+FORMS += maquettes/maquettespage.ui
+RESOURCES += maquettes/maquettes.qrc
