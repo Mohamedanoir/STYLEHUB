@@ -23,7 +23,7 @@ bool Connection::createConnect(const QString &username, const QString &password,
         db = QSqlDatabase::addDatabase("QODBC");
 
     if (db.isOpen()) return true;
-    db.setDatabaseName("Source_Projet2A");
+    db.setDatabaseName(qEnvironmentVariable("FASHIONOVA_ODBC_DSN", "fashionnova"));
     db.setUserName(username.trimmed());
     db.setPassword(password);
 
@@ -54,3 +54,4 @@ void Connection::closeConnect()
     Maquette::setColonnesMesures({});
     Maquette::setColonneVues(false);
 }
+

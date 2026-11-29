@@ -18,10 +18,11 @@ Le script est destiné à un schéma vide. Il ne supprime pas les tables existan
 
 ## 3. Configurer ODBC
 
-Dans l'administrateur ODBC 64 bits, crée ou modifie un DSN système nommé `Source_Projet2` qui pointe vers le même hôte/service Oracle que SQL Developer. Le projet Qt est 64 bits et utilise ce DSN.
+Dans l'administrateur ODBC 64 bits, crée ou modifie un DSN système nommé `fashionnova` qui pointe vers le même hôte/service Oracle que SQL Developer. Le projet Qt est 64 bits et utilise ce DSN. Pour choisir un autre nom, définis `FASHIONOVA_ODBC_DSN`.
 
 ## 4. Lancer l'application
 
 L'application demande le mot de passe Oracle au démarrage. L'utilisateur est `FASHIONOVA_USER`. Le mot de passe n'est pas enregistré dans les sources. Tu peux aussi le fournir via la variable d'environnement `FASHIONOVA_DB_PASSWORD`; pour modifier le DSN, utilise `FASHIONOVA_ODBC_DSN`.
 
 Les pages Articles, Clients, Employés, Commandes, Maquettes et Machines lisent et modifient les tables Oracle.
+
