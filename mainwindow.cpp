@@ -25,6 +25,7 @@
 #include <QRegularExpression>
 #include <QRegularExpressionValidator>
 #include <QSignalBlocker>
+#include <QSqlDatabase>
 #include <QStatusBar>
 #include <QStringList>
 #include <QTextDocument>
@@ -87,8 +88,14 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto S = [](const char *s) { return QString::fromUtf8(s); };
     // --- clients lus depuis la base Oracle (classe Client)
-    clients = Client::lister();
-    if (clients.isEmpty() && !Client::derniereErreur().isEmpty()) {
+    const bool oracleConnecte = QSqlDatabase::database(QSqlDatabase::defaultConnection, false).isOpen();
+    ui->btnAjouter->setEnabled(oracleConnecte);
+    ui->btnModifier->setEnabled(oracleConnecte);
+    ui->btnSupprimer->setEnabled(oracleConnecte);
+    if (oracleConnecte)
+        clients = Client::lister();
+
+    if (oracleConnecte && clients.isEmpty() && !Client::derniereErreur().isEmpty()) {
         QTimer::singleShot(0, this, [this] {
             QMessageBox::critical(this, QString::fromUtf8("Lecture de la base Oracle"),
                 QString::fromUtf8("La connexion à Oracle est établie, mais la table CLIENTS "

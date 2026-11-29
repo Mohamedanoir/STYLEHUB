@@ -29,6 +29,7 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QSqlDatabase>
 #include <QPageLayout>
 #include <QPageSize>
 #include <QPdfWriter>
@@ -167,11 +168,18 @@ void MaquettesPage::configurerInterface()
     m_comboTaille      = ui->comboTaille;
     m_comboEmploye     = ui->comboEmploye;
 
+    const bool oracleConnecte = QSqlDatabase::database(QSqlDatabase::defaultConnection, false).isOpen();
+    ui->btnAjouter->setEnabled(oracleConnecte);
+    ui->btnModifier->setEnabled(oracleConnecte);
+    ui->btnSupprimer->setEnabled(oracleConnecte);
+
     // Charger la liste des employés depuis Oracle
     m_comboEmploye->clear();
     m_comboEmploye->addItem("— Employé —", 0);
-    for (const auto &emp : Maquette::tousLesEmployes())
-        m_comboEmploye->addItem(emp.second, emp.first);
+    if (oracleConnecte) {
+        for (const auto &emp : Maquette::tousLesEmployes())
+            m_comboEmploye->addItem(emp.second, emp.first);
+    }
     m_editLargeur      = ui->editLargeur;
     m_editLongueur     = ui->editLongueur;
     m_editDescription  = ui->editDescription;
@@ -825,6 +833,8 @@ void MaquettesPage::remplirFormulaire(const QString &id)
 // ============================================================================
 void MaquettesPage::rafraichirListe()
 {
+    if (!QSqlDatabase::database(QSqlDatabase::defaultConnection, false).isOpen()) return;
+
     // Alerte 7 jours : une maquette non validée depuis plus de 7 jours passe à « En attente » dans Oracle
     Maquette::marquerEnAttente(JOURS_MAX_VALIDATION);
     m_liste = Maquette::afficher(m_rechercheListe->text(), m_comboTri->currentData().toString());
@@ -1167,7 +1177,8 @@ void MaquettesPage::onBoutonPlus()
 // ============================================================================
 void MaquettesPage::verifierRetards()
 {
-    if (!m_badgeCloche || !m_labelRetard) return;
+    if (!m_badgeCloche || !m_labelRetard
+        || !QSqlDatabase::database(QSqlDatabase::defaultConnection, false).isOpen()) return;
     const QList<Maquette> retards = Maquette::enRetard(JOURS_MAX_VALIDATION);
     m_badgeCloche->setText(QString::number(retards.size()));
     m_labelRetard->setText(retards.isEmpty() ? ""
