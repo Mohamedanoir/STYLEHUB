@@ -69,6 +69,106 @@ bool Employe::preparerSchemaPresence(QString *erreur)
     return true;
 }
 
+bool Employe::preparerSchemaContrat(QString *erreur)
+{
+    QSqlQuery query(Connexion::instance().base());
+    query.prepare(QStringLiteral(
+        "SELECT COUNT(*) FROM USER_TAB_COLUMNS "
+        "WHERE TABLE_NAME='EMPLOYES' AND COLUMN_NAME='NB_TELECHARGEMENTS_CONTRAT'"));
+    if (!query.exec() || !query.next()) {
+        if (erreur)
+            *erreur = diagnostic(query.lastError());
+        return false;
+    }
+
+    if (query.value(0).toInt() == 0) {
+        QSqlQuery alter(Connexion::instance().base());
+        if (!alter.exec(QStringLiteral(
+                "ALTER TABLE EMPLOYES ADD (NB_TELECHARGEMENTS_CONTRAT NUMBER(1) "
+                "DEFAULT 0 NOT NULL)"))) {
+            if (erreur)
+                *erreur = diagnostic(alter.lastError());
+            return false;
+        }
+    }
+
+    query.prepare(QStringLiteral(
+        "SELECT COUNT(*) FROM USER_CONSTRAINTS "
+        "WHERE TABLE_NAME='EMPLOYES' AND CONSTRAINT_NAME='CK_EMP_CONTRAT_DL'"));
+    if (!query.exec() || !query.next()) {
+        if (erreur)
+            *erreur = diagnostic(query.lastError());
+        return false;
+    }
+    if (query.value(0).toInt() == 0) {
+        QSqlQuery alter(Connexion::instance().base());
+        if (!alter.exec(QStringLiteral(
+                "ALTER TABLE EMPLOYES ADD CONSTRAINT CK_EMP_CONTRAT_DL "
+                "CHECK (NB_TELECHARGEMENTS_CONTRAT BETWEEN 0 AND 3)"))) {
+            if (erreur)
+                *erreur = diagnostic(alter.lastError());
+            return false;
+        }
+    }
+    return true;
+}
+
+bool Employe::enregistrerTelechargementContrat(qlonglong id,
+                                               int *total,
+                                               QString *erreur)
+{
+    if (id <= 0) {
+        if (erreur)
+            *erreur = QStringLiteral("Identifiant employé invalide.");
+        return false;
+    }
+
+    QSqlDatabase db = Connexion::instance().base();
+    QSqlQuery update(db);
+    update.prepare(QStringLiteral(
+        "UPDATE EMPLOYES SET NB_TELECHARGEMENTS_CONTRAT = "
+        "NB_TELECHARGEMENTS_CONTRAT + 1 "
+        "WHERE ID_Employe=%1 AND NB_TELECHARGEMENTS_CONTRAT < 3")
+        .arg(QString::number(id)));
+    if (!update.exec()) {
+        if (erreur)
+            *erreur = diagnostic(update.lastError());
+        return false;
+    }
+
+    if (update.numRowsAffected() == 0) {
+        QSqlQuery check(db);
+        check.prepare(QStringLiteral(
+            "SELECT NB_TELECHARGEMENTS_CONTRAT FROM EMPLOYES WHERE ID_Employe=%1")
+            .arg(QString::number(id)));
+        if (!check.exec() || !check.next()) {
+            if (erreur)
+                *erreur = check.lastError().isValid()
+                    ? diagnostic(check.lastError())
+                    : QStringLiteral("Aucun employé correspondant à cet identifiant.");
+            return false;
+        }
+        if (erreur)
+            *erreur = QStringLiteral("La limite de 3 téléchargements est atteinte pour cet employé.");
+        if (total)
+            *total = check.value(0).toInt();
+        return false;
+    }
+
+    QSqlQuery check(db);
+    check.prepare(QStringLiteral(
+        "SELECT NB_TELECHARGEMENTS_CONTRAT FROM EMPLOYES WHERE ID_Employe=%1")
+        .arg(QString::number(id)));
+    if (!check.exec() || !check.next()) {
+        if (erreur)
+            *erreur = diagnostic(check.lastError());
+        return false;
+    }
+    if (total)
+        *total = check.value(0).toInt();
+    return true;
+}
+
 bool Employe::authentifier(const QString &identifiant,
                            const QString &motDePasse,
                            Employe *employe,
@@ -88,7 +188,8 @@ bool Employe::authentifier(const QString &identifiant,
 
     QSqlQuery query(Connexion::instance().base());
     query.prepare(QStringLiteral(
-        "SELECT ID_Employe, Nom_Employe, Prenom_Employe, Poste, Salaire, Mot_de_passe, ETAT_PRESENCE "
+        "SELECT ID_Employe, Nom_Employe, Prenom_Employe, Poste, Salaire, Mot_de_passe, ETAT_PRESENCE, "
+        "NB_TELECHARGEMENTS_CONTRAT "
         "FROM EMPLOYES WHERE ID_Employe=%1 AND Mot_de_passe=?")
         .arg(QString::number(id)));
     query.addBindValue(motDePasse);
@@ -112,6 +213,7 @@ bool Employe::authentifier(const QString &identifiant,
         employe->salaire = query.value(4).toDouble();
         employe->motDePasse = query.value(5).toString();
         employe->etatPresence = query.value(6).toString();
+        employe->telechargementsContrat = query.value(7).toInt();
     }
     return true;
 }
@@ -230,7 +332,8 @@ QList<Employe> Employe::afficher(QString *erreur)
     QList<Employe> employes;
     QSqlQuery query(Connexion::instance().base());
     query.prepare(QStringLiteral(
-        "SELECT ID_Employe, Nom_Employe, Prenom_Employe, Poste, Salaire, Mot_de_passe, ETAT_PRESENCE "
+        "SELECT ID_Employe, Nom_Employe, Prenom_Employe, Poste, Salaire, Mot_de_passe, ETAT_PRESENCE, "
+        "NB_TELECHARGEMENTS_CONTRAT "
         "FROM EMPLOYES ORDER BY ID_Employe"));
 
     if (!query.exec()) {
@@ -248,6 +351,7 @@ QList<Employe> Employe::afficher(QString *erreur)
         e.salaire = query.value(4).toDouble();
         e.motDePasse = query.value(5).toString();
         e.etatPresence = query.value(6).toString();
+        e.telechargementsContrat = query.value(7).toInt();
         employes.append(e);
     }
     return employes;

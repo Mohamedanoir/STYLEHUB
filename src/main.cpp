@@ -55,6 +55,16 @@ int main(int argc, char *argv[]) {
     }
 
     schemaError.clear();
+    if (!Employe::preparerSchemaContrat(&schemaError)) {
+        QMessageBox::critical(nullptr, "Mise a jour des contrats impossible",
+                              "Le compte Oracle doit pouvoir modifier EMPLOYES pour ajouter le compteur de téléchargements.\n\n" +
+                              schemaError +
+                              "\n\nVous pouvez aussi executer sql/04_add_employee_contract_downloads.sql avec le proprietaire de la table.");
+        connexion.fermer();
+        return 1;
+    }
+
+    schemaError.clear();
     Employe::afficher(&schemaError);
     if (!schemaError.isEmpty()) {
         QMessageBox::critical(nullptr, "Schéma EMPLOYES introuvable",

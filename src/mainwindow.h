@@ -23,6 +23,8 @@ private slots:
     void removeEmployee();
     void showEmployee();
     void importCV();
+    void downloadContract(qlonglong employeeId);
+    void exportEmployeesPdf();
     void rowClicked(int row,int col);
     void searchChanged(const QString&);
 protected:

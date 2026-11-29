@@ -33,6 +33,11 @@
 #include <QTimer>
 #include <QVector>
 #include <QPdfDocument>
+#include <QPdfWriter>
+#include <QPageLayout>
+#include <QPageSize>
+#include <QSaveFile>
+#include <QDate>
 #include <QFileInfo>
 #include <algorithm>
 
@@ -213,7 +218,13 @@ void MainWindow::buildUi(){
 
     QGroupBox *listBox=new QGroupBox("👥  Liste des employés");listBox->setStyleSheet(formBox->styleSheet());auto*lv=new QVBoxLayout(listBox);lv->setContentsMargins(10,12,10,10);
     auto *toprow=new QHBoxLayout;m_listSearch=new QLineEdit;m_listSearch->setPlaceholderText("Rechercher un employe...");m_listSearch->setStyleSheet(styleField());QComboBox*sort=new QComboBox;sort->addItems({"Nom","ID","Poste"});sort->setStyleSheet(styleField());toprow->addWidget(m_listSearch,2);toprow->addWidget(new QLabel("Trier par :"));toprow->addWidget(sort);lv->addLayout(toprow);
-    m_table=new QTableWidget(0,8);m_table->setHorizontalHeaderLabels({"","ID","Nom","Prenom","Poste","Salaire","État","Actions"});m_table->setSelectionBehavior(QAbstractItemView::SelectRows);m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);m_table->verticalHeader()->setVisible(false);m_table->horizontalHeader()->setStretchLastSection(true);m_table->setColumnWidth(0,38);m_table->setColumnWidth(1,88);m_table->setColumnWidth(2,125);m_table->setColumnWidth(3,125);m_table->setColumnWidth(4,130);m_table->setColumnWidth(5,110);m_table->setColumnWidth(6,100);m_table->setColumnWidth(7,95);m_table->setStyleSheet("QTableWidget{background:white;color:#0B3B67;gridline-color:#E2E5E8;alternate-background-color:#FFFFFF;}QHeaderView::section{background:#F7EBD8;color:#0B3B67;font-weight:700;padding:9px;border:0;}");lv->addWidget(m_table,1);
+    auto *exportRow = new QHBoxLayout;
+    exportRow->addStretch();
+    auto *exportPdf = new QPushButton(QStringLiteral("Exporter les employés en PDF"));
+    exportPdf->setStyleSheet(styleButton("#1769AA"));
+    exportRow->addWidget(exportPdf);
+    lv->addLayout(exportRow);
+    m_table=new QTableWidget(0,9);m_table->setHorizontalHeaderLabels({"","ID","Nom","Prenom","Poste","Salaire","État","Actions","Contrat"});m_table->setSelectionBehavior(QAbstractItemView::SelectRows);m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);m_table->verticalHeader()->setVisible(false);m_table->horizontalHeader()->setStretchLastSection(true);m_table->setColumnWidth(0,34);m_table->setColumnWidth(1,78);m_table->setColumnWidth(2,100);m_table->setColumnWidth(3,100);m_table->setColumnWidth(4,110);m_table->setColumnWidth(5,100);m_table->setColumnWidth(6,82);m_table->setColumnWidth(7,85);m_table->setColumnWidth(8,105);m_table->setStyleSheet("QTableWidget{background:white;color:#0B3B67;gridline-color:#E2E5E8;alternate-background-color:#FFFFFF;}QHeaderView::section{background:#F7EBD8;color:#0B3B67;font-weight:700;padding:9px;border:0;}");lv->addWidget(m_table,1);
     split->addWidget(listBox);split->setSizes({590,890});bv->addWidget(split,3);
 
     QGroupBox*statsBox=new QGroupBox("📊  Statistiques des employés");statsBox->setStyleSheet(formBox->styleSheet());auto*sv=new QVBoxLayout(statsBox);sv->setContentsMargins(8,12,8,10);m_stats=new StatsWidget; m_stats->data=&m_employees;sv->addWidget(m_stats);statsBox->setMinimumHeight(350);bv->addWidget(statsBox,2);
@@ -232,6 +243,7 @@ void MainWindow::buildUi(){
     connect(ed, &QPushButton::clicked, this, &MainWindow::modifyEmployee);
     connect(del, &QPushButton::clicked, this, &MainWindow::removeEmployee);
     connect(show, &QPushButton::clicked, this, &MainWindow::showEmployee);
+    connect(exportPdf, &QPushButton::clicked, this, &MainWindow::exportEmployeesPdf);
     connect(m_listSearch, &QLineEdit::textChanged, this, &MainWindow::searchChanged);
     connect(m_search, &QLineEdit::textChanged, this, &MainWindow::searchChanged);
     connect(sort, &QComboBox::currentTextChanged, this, [this](const QString &field) { m_sortField = field; refresh(); });
@@ -286,6 +298,16 @@ void MainWindow::refresh(){
         presence->setForeground(present ? QColor("#07823D") : QColor("#778899"));
         m_table->setItem(row,6,presence);
         m_table->setItem(row,7,new QTableWidgetItem("View / Edit"));
+        auto *contractButton = new QPushButton(QStringLiteral("Contrat"), m_table);
+        contractButton->setStyleSheet(styleButton("#0B3B67"));
+        contractButton->setEnabled(e.telechargementsContrat < 3);
+        contractButton->setToolTip(e.telechargementsContrat < 3
+            ? QStringLiteral("Télécharger le contrat (%1/3 téléchargements utilisés)")
+                  .arg(e.telechargementsContrat)
+            : QStringLiteral("Limite de 3 téléchargements atteinte"));
+        connect(contractButton, &QPushButton::clicked, this,
+                [this, employeeId = e.id] { downloadContract(employeeId); });
+        m_table->setCellWidget(row, 8, contractButton);
         m_table->setRowHeight(row,42);
     }
 }
@@ -419,6 +441,292 @@ void MainWindow::showEmployee(){
     QMessageBox::information(this,"Fiche employe",
         QString("ID : %1\nNom : %2 %3\nPoste : %4\nSalaire : %5 DT")
             .arg(e.code(),e.nom,e.prenom,e.poste,QString::number(e.salaire,'f',3)));
+}
+
+void MainWindow::downloadContract(qlonglong employeeId)
+{
+    const auto it = std::find_if(m_employees.cbegin(), m_employees.cend(),
+        [employeeId](const Employe &employee) { return employee.id == employeeId; });
+    if (it == m_employees.cend()) {
+        QMessageBox::warning(this, QStringLiteral("Contrat"),
+                             QStringLiteral("Employé introuvable."));
+        return;
+    }
+    if (it->telechargementsContrat >= 3) {
+        QMessageBox::information(this, QStringLiteral("Contrat"),
+                                 QStringLiteral("La limite de 3 téléchargements est atteinte pour cet employé."));
+        return;
+    }
+
+    const QString employeeCode = it->code();
+    const QString suggestedName = QStringLiteral("Contrat_%1.pdf").arg(employeeCode);
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Télécharger le contrat"), suggestedName,
+        QStringLiteral("Document PDF (*.pdf)"));
+    if (path.isEmpty())
+        return;
+    if (!path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive))
+        path += QStringLiteral(".pdf");
+
+    QSaveFile output(path);
+    if (!output.open(QIODevice::WriteOnly)) {
+        QMessageBox::critical(this, QStringLiteral("Contrat"),
+                              QStringLiteral("Impossible de créer le PDF :\n%1").arg(output.errorString()));
+        return;
+    }
+
+    bool pdfReady = false;
+    {
+        QPdfWriter writer(&output);
+        writer.setPageSize(QPageSize(QPageSize::A4));
+        writer.setResolution(96);
+        writer.setPageMargins(QMarginsF(18, 18, 18, 18));
+        writer.setTitle(QStringLiteral("Contrat de travail - %1").arg(it->code()));
+        writer.setCreator(QStringLiteral("FashionNova Employés"));
+
+        QPainter painter;
+        if (painter.begin(&writer)) {
+            const int pageWidth = writer.width();
+            const int pageHeight = writer.height();
+            const int margin = 48;
+            const int contentWidth = pageWidth - 2 * margin;
+
+            painter.fillRect(QRect(0, 0, pageWidth, 145), QColor(QStringLiteral("#0B3B67")));
+            painter.setPen(Qt::white);
+            painter.setFont(QFont(QStringLiteral("Jost"), 24, QFont::Bold));
+            painter.drawText(QRect(margin, 34, contentWidth, 42), Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("FASHIONNOVA"));
+            painter.setFont(QFont(QStringLiteral("Jost"), 16, QFont::DemiBold));
+            painter.drawText(QRect(margin, 82, contentWidth, 34), Qt::AlignLeft | Qt::AlignVCenter,
+                             QStringLiteral("CONTRAT DE TRAVAIL"));
+
+            int y = 205;
+            painter.setPen(QColor(QStringLiteral("#0B3B67")));
+            painter.setFont(QFont(QStringLiteral("Jost"), 11));
+            painter.drawText(margin, y, QStringLiteral("Document établi le %1").arg(
+                QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy"))));
+            y += 70;
+
+            painter.setFont(QFont(QStringLiteral("Jost"), 15, QFont::Bold));
+            painter.drawText(margin, y, QStringLiteral("Informations de l'employé"));
+            y += 24;
+            painter.setPen(QColor(QStringLiteral("#D9A04A")));
+            painter.drawLine(margin, y, pageWidth - margin, y);
+            y += 42;
+
+            painter.setPen(QColor(QStringLiteral("#26384A")));
+            painter.setFont(QFont(QStringLiteral("Jost"), 12));
+            const auto drawField = [&](const QString &label, const QString &value) {
+                painter.setFont(QFont(QStringLiteral("Jost"), 11, QFont::DemiBold));
+                painter.drawText(margin, y, label);
+                painter.setFont(QFont(QStringLiteral("Jost"), 12));
+                painter.drawText(margin + 190, y, value);
+                y += 44;
+            };
+            drawField(QStringLiteral("Identifiant"), it->code());
+            drawField(QStringLiteral("Nom et prénom"), it->nom + QStringLiteral(" ") + it->prenom);
+            drawField(QStringLiteral("Poste occupé"), it->poste);
+            drawField(QStringLiteral("Salaire indiqué"), QStringLiteral("%1 DT").arg(
+                QString::number(it->salaire, 'f', 3)));
+
+            y += 20;
+            painter.setFont(QFont(QStringLiteral("Jost"), 11));
+            painter.drawText(QRect(margin, y, contentWidth, 100),
+                Qt::TextWordWrap,
+                QStringLiteral("Le présent document reprend les informations professionnelles enregistrées "
+                               "dans le dossier de l'employé. Les dates et autres modalités du contrat "
+                               "sont à compléter et valider par la direction de FashionNova."));
+
+            const int signatureY = pageHeight - 175;
+            painter.setFont(QFont(QStringLiteral("Jost"), 11, QFont::DemiBold));
+            painter.drawText(margin, signatureY, QStringLiteral("Pour FashionNova"));
+            painter.drawText(pageWidth / 2 + 20, signatureY, QStringLiteral("L'employé(e)"));
+            painter.setPen(QColor(QStringLiteral("#8794A0")));
+            painter.drawLine(margin, signatureY + 85, pageWidth / 2 - 35, signatureY + 85);
+            painter.drawLine(pageWidth / 2 + 20, signatureY + 85, pageWidth - margin, signatureY + 85);
+            painter.setPen(QColor(QStringLiteral("#778899")));
+            painter.setFont(QFont(QStringLiteral("Jost"), 9));
+            painter.drawText(QRect(margin, pageHeight - 55, contentWidth, 20), Qt::AlignCenter,
+                             QStringLiteral("Document généré depuis le dossier employé — %1")
+                                 .arg(it->code()));
+            pdfReady = painter.end();
+        }
+    }
+
+    if (!pdfReady || !output.commit()) {
+        output.cancelWriting();
+        QMessageBox::critical(this, QStringLiteral("Contrat"),
+                              QStringLiteral("La création du PDF a échoué."));
+        return;
+    }
+
+    int total = 0;
+    QString error;
+    if (!Employe::enregistrerTelechargementContrat(employeeId, &total, &error)) {
+        QFile::remove(path);
+        QMessageBox::critical(this, QStringLiteral("Contrat"),
+                              QStringLiteral("Le PDF n'a pas été conservé car le quota n'a pas pu être validé :\n%1")
+                                  .arg(error));
+        if (loadEmployees())
+            refresh();
+        return;
+    }
+
+    if (loadEmployees())
+        refresh();
+    QMessageBox::information(this, QStringLiteral("Contrat téléchargé"),
+        QStringLiteral("Le contrat a été enregistré en PDF. Téléchargements utilisés pour %1 : %2/3.")
+            .arg(employeeCode).arg(total));
+}
+
+void MainWindow::exportEmployeesPdf()
+{
+    if (!loadEmployees())
+        return;
+    refresh();
+    updateStats();
+
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Exporter les employés en PDF"),
+        QStringLiteral("Employes_FashionNova.pdf"),
+        QStringLiteral("Document PDF (*.pdf)"));
+    if (path.isEmpty())
+        return;
+    if (!path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive))
+        path += QStringLiteral(".pdf");
+
+    QSaveFile output(path);
+    if (!output.open(QIODevice::WriteOnly)) {
+        QMessageBox::critical(this, QStringLiteral("Export PDF"),
+                              QStringLiteral("Impossible de créer le PDF :\n%1").arg(output.errorString()));
+        return;
+    }
+
+    bool pdfReady = false;
+    {
+        QPdfWriter writer(&output);
+        writer.setPageSize(QPageSize(QPageSize::A4));
+        writer.setPageOrientation(QPageLayout::Landscape);
+        writer.setResolution(96);
+        writer.setPageMargins(QMarginsF(14, 14, 14, 14));
+        writer.setTitle(QStringLiteral("Liste des employés - FashionNova"));
+        writer.setCreator(QStringLiteral("FashionNova Employés"));
+
+        QPainter painter;
+        if (painter.begin(&writer)) {
+            const int pageWidth = writer.width();
+            const int pageHeight = writer.height();
+            const int margin = 42;
+            const int contentWidth = pageWidth - 2 * margin;
+            const int rowHeight = 34;
+            const int bottomLimit = pageHeight - margin - 30;
+            const QString date = QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy"));
+            const QStringList headers = {
+                QStringLiteral("ID"), QStringLiteral("Nom"), QStringLiteral("Prénom"),
+                QStringLiteral("Poste"), QStringLiteral("Salaire"), QStringLiteral("Présence")
+            };
+            const QVector<double> ratios = {0.12, 0.17, 0.17, 0.20, 0.17, 0.17};
+            QVector<int> columnWidths;
+            int usedWidth = 0;
+            for (int i = 0; i < ratios.size(); ++i) {
+                const int width = (i == ratios.size() - 1)
+                    ? contentWidth - usedWidth
+                    : qRound(contentWidth * ratios[i]);
+                columnWidths.append(width);
+                usedWidth += width;
+            }
+
+            int pageNumber = 1;
+            bool pageWriteOkay = true;
+            auto drawPageHeader = [&]() {
+                painter.fillRect(QRect(0, 0, pageWidth, 104), QColor(QStringLiteral("#0B3B67")));
+                painter.setPen(Qt::white);
+                painter.setFont(QFont(QStringLiteral("Jost"), 20, QFont::Bold));
+                painter.drawText(QRect(margin, 18, contentWidth, 34),
+                                 Qt::AlignLeft | Qt::AlignVCenter,
+                                 QStringLiteral("FASHIONNOVA — LISTE DES EMPLOYÉS"));
+                painter.setFont(QFont(QStringLiteral("Jost"), 10));
+                painter.drawText(QRect(margin, 58, contentWidth, 24),
+                                 Qt::AlignLeft | Qt::AlignVCenter,
+                                 QStringLiteral("Export du %1 — %2 employé(s)")
+                                     .arg(date).arg(m_employees.size()));
+
+                int x = margin;
+                const int headerY = 128;
+                painter.setPen(Qt::NoPen);
+                painter.setBrush(QColor(QStringLiteral("#F7EBD8")));
+                painter.drawRect(QRect(margin, headerY, contentWidth, rowHeight));
+                painter.setPen(QColor(QStringLiteral("#0B3B67")));
+                painter.setFont(QFont(QStringLiteral("Jost"), 10, QFont::Bold));
+                for (int i = 0; i < headers.size(); ++i) {
+                    painter.drawText(QRect(x + 8, headerY, columnWidths[i] - 16, rowHeight),
+                                     Qt::AlignVCenter | Qt::AlignLeft, headers[i]);
+                    x += columnWidths[i];
+                }
+                painter.setPen(QColor(QStringLiteral("#D9A04A")));
+                painter.drawLine(margin, headerY + rowHeight, pageWidth - margin, headerY + rowHeight);
+                return headerY + rowHeight;
+            };
+
+            int y = drawPageHeader();
+            painter.setFont(QFont(QStringLiteral("Jost"), 10));
+            for (int row = 0; row < m_employees.size(); ++row) {
+                if (y + rowHeight > bottomLimit) {
+                    painter.setPen(QColor(QStringLiteral("#778899")));
+                    painter.setFont(QFont(QStringLiteral("Jost"), 8));
+                    painter.drawText(QRect(margin, pageHeight - margin - 18, contentWidth, 18),
+                                     Qt::AlignRight | Qt::AlignVCenter,
+                                     QStringLiteral("Page %1").arg(pageNumber));
+                    if (!writer.newPage()) {
+                        pageWriteOkay = false;
+                        break;
+                    }
+                    ++pageNumber;
+                    y = drawPageHeader();
+                    painter.setFont(QFont(QStringLiteral("Jost"), 10));
+                }
+
+                const Employe &employee = m_employees[row];
+                const QStringList values = {
+                    employee.code(), employee.nom, employee.prenom, employee.poste,
+                    QStringLiteral("%1 DT").arg(QString::number(employee.salaire, 'f', 3)),
+                    employee.etatPresence.compare(QStringLiteral("PRESENT"), Qt::CaseInsensitive) == 0
+                        ? QStringLiteral("Présent") : QStringLiteral("Absent")
+                };
+                if (row % 2 == 1)
+                    painter.fillRect(QRect(margin, y, contentWidth, rowHeight),
+                                     QColor(QStringLiteral("#F8F5EF")));
+                int x = margin;
+                painter.setPen(QColor(QStringLiteral("#26384A")));
+                for (int i = 0; i < values.size(); ++i) {
+                    painter.drawText(QRect(x + 8, y, columnWidths[i] - 16, rowHeight),
+                                     Qt::AlignVCenter | Qt::AlignLeft, values[i]);
+                    x += columnWidths[i];
+                }
+                painter.setPen(QColor(QStringLiteral("#E2E5E8")));
+                painter.drawLine(margin, y + rowHeight, pageWidth - margin, y + rowHeight);
+                y += rowHeight;
+            }
+
+            painter.setPen(QColor(QStringLiteral("#778899")));
+            painter.setFont(QFont(QStringLiteral("Jost"), 8));
+            painter.drawText(QRect(margin, pageHeight - margin - 18, contentWidth, 18),
+                             Qt::AlignRight | Qt::AlignVCenter,
+                             QStringLiteral("Page %1").arg(pageNumber));
+            pdfReady = painter.end() && pageWriteOkay;
+        }
+    }
+
+    if (!pdfReady || !output.commit()) {
+        output.cancelWriting();
+        QMessageBox::critical(this, QStringLiteral("Export PDF"),
+                              QStringLiteral("La création du PDF a échoué."));
+        return;
+    }
+
+    QMessageBox::information(this, QStringLiteral("Export terminé"),
+        QStringLiteral("%1 employé(s) ont été exportés vers :\n%2")
+            .arg(m_employees.size()).arg(path));
 }
 void MainWindow::searchChanged(const QString&){QLineEdit *source=qobject_cast<QLineEdit*>(sender());QLineEdit *target=source==m_search?m_listSearch:m_search;if(target->text()!=source->text()){const QSignalBlocker blocker(target);target->setText(source->text());}refresh();}
 QString MainWindow::readText(const QString &path)

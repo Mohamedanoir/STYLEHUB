@@ -18,7 +18,9 @@ CREATE TABLE EMPLOYES (
     Salaire         NUMBER(10,3)   CONSTRAINT CK_EMP_SALAIRE CHECK (Salaire >= 0),
     Mot_de_passe    VARCHAR2(100)  NOT NULL,
     Etat_Presence   VARCHAR2(10) DEFAULT 'ABSENT' NOT NULL
-                    CONSTRAINT CK_EMP_PRESENCE CHECK (Etat_Presence IN ('PRESENT', 'ABSENT'))
+                    CONSTRAINT CK_EMP_PRESENCE CHECK (Etat_Presence IN ('PRESENT', 'ABSENT')),
+    Nb_Telechargements_Contrat NUMBER(1) DEFAULT 0 NOT NULL
+                    CONSTRAINT CK_EMP_CONTRAT_DL CHECK (Nb_Telechargements_Contrat BETWEEN 0 AND 3)
 );
 
 CREATE TABLE MACHINES (

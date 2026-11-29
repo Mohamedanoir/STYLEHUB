@@ -13,6 +13,7 @@ public:
     double salaire = 0.0;
     QString motDePasse;
     QString etatPresence = QStringLiteral("ABSENT");
+    int telechargementsContrat = 0;
 
     QString code() const;
 
@@ -21,6 +22,10 @@ public:
                              Employe *employe,
                              QString *erreur = nullptr);
     static bool preparerSchemaPresence(QString *erreur = nullptr);
+    static bool preparerSchemaContrat(QString *erreur = nullptr);
+    static bool enregistrerTelechargementContrat(qlonglong id,
+                                                  int *total,
+                                                  QString *erreur = nullptr);
 
     bool ajouter(QString *erreur = nullptr);
     bool modifier(QString *erreur = nullptr) const;
