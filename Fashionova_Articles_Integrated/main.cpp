@@ -1,4 +1,4 @@
-#include "mainwindow.h"
+#include "articlesmodulewindow.h"
 #include "connection.h"
 #include <QMessageBox>
 int main(int argc,char*argv[]){
@@ -27,7 +27,8 @@ int main(int argc,char*argv[]){
         return 1;
     }
 
-    MainWindow w;
+    ArticlesModuleWindow w;
     w.show();
     return a.exec();
 }
+

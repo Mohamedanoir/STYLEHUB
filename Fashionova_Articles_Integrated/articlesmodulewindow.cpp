@@ -1,6 +1,6 @@
-#include "mainwindow.h"
-#include "ui_mainwindow.h"
-#include "widgets.h"
+#include "articlesmodulewindow.h"
+#include "ui_articlesmodulewindow.h"
+#include "Fashionova_Articles_Integrated/articlewidgets.h"
 #include "modulepage.h"
 #include <QPdfWriter>
 #include <QTextDocument>
@@ -135,12 +135,17 @@ static void showStockAssistant(QWidget *parent, const QVector<Article> &articles
     d.exec();
 }
 
-MainWindow::MainWindow():ui(new Ui::MainWindow){
+ArticlesModuleWindow::ArticlesModuleWindow(QWidget *parent, bool embedded) : QMainWindow(parent), ui(new Ui::ArticlesModuleWindow){
     ui->setupUi(this);   // toute l'interface vient de mainwindow.ui
 
-    {auto g=QGuiApplication::primaryScreen()->availableGeometry();
-     resize(int(g.width()*0.94),int(g.height()*0.92));move(g.center()-rect().center());}
-    setMinimumSize(1000,620);
+    if (embedded) {
+        ui->side->hide();
+        setWindowTitle(QStringLiteral("Gestion des Articles"));
+    } else {
+        {auto g=QGuiApplication::primaryScreen()->availableGeometry();
+         resize(int(g.width()*0.94),int(g.height()*0.92));move(g.center()-rect().center());}
+        setMinimumSize(1000,620);
+    }
 
     // Widgets personnalisés (promus dans Designer)
     ui->banner->setTexts("Gestion des Articles","Du stock à la vente",{"Un stock bien tenu,","c'est une vente","qui se prépare."});
@@ -203,18 +208,18 @@ MainWindow::MainWindow():ui(new Ui::MainWindow){
     ui->tb->setIconSize(QSize(46,46));ui->tb->setColumnWidth(0,62);
     ui->tb->setTextElideMode(Qt::ElideRight);
 
-    connect(ui->btnAdd,&QPushButton::clicked,this,&MainWindow::onAdd);
-    connect(ui->btnMod,&QPushButton::clicked,this,&MainWindow::onMod);
-    connect(ui->btnImg,&QPushButton::clicked,this,&MainWindow::onImg);
-    connect(ui->btnDel,&QPushButton::clicked,this,&MainWindow::onDel);
-    connect(ui->btnReset,&QPushButton::clicked,this,&MainWindow::reset);
-    connect(ui->btnPdf,&QPushButton::clicked,this,&MainWindow::exportPdf);
+    connect(ui->btnAdd,&QPushButton::clicked,this,&ArticlesModuleWindow::onAdd);
+    connect(ui->btnMod,&QPushButton::clicked,this,&ArticlesModuleWindow::onMod);
+    connect(ui->btnImg,&QPushButton::clicked,this,&ArticlesModuleWindow::onImg);
+    connect(ui->btnDel,&QPushButton::clicked,this,&ArticlesModuleWindow::onDel);
+    connect(ui->btnReset,&QPushButton::clicked,this,&ArticlesModuleWindow::reset);
+    connect(ui->btnPdf,&QPushButton::clicked,this,&ArticlesModuleWindow::exportPdf);
     connect(ui->btnRecommend,&QPushButton::clicked,this,[this]{showSelectionAssistant(this,A);});
-    connect(ui->btnStockForecast,&QPushButton::clicked,this,&MainWindow::stockAssistant);
-    connect(ui->search,&QLineEdit::textChanged,this,&MainWindow::refresh);
-    connect(ui->cSort,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&MainWindow::refresh);
+    connect(ui->btnStockForecast,&QPushButton::clicked,this,&ArticlesModuleWindow::stockAssistant);
+    connect(ui->search,&QLineEdit::textChanged,this,&ArticlesModuleWindow::refresh);
+    connect(ui->cSort,QOverload<int>::of(&QComboBox::currentIndexChanged),this,&ArticlesModuleWindow::refresh);
     connect(ui->gSearch,&QLineEdit::textChanged,ui->search,&QLineEdit::setText);
-    connect(ui->tb,&QTableWidget::itemSelectionChanged,this,&MainWindow::onRow);
+    connect(ui->tb,&QTableWidget::itemSelectionChanged,this,&ArticlesModuleWindow::onRow);
     loadData();
 
     if(!INTERACTIF){
@@ -232,17 +237,17 @@ MainWindow::MainWindow():ui(new Ui::MainWindow){
     }
 }
 
-MainWindow::~MainWindow(){delete ui;}
+ArticlesModuleWindow::~ArticlesModuleWindow(){delete ui;}
 
-void MainWindow::stockAssistant(){showStockAssistant(this,A);}
+void ArticlesModuleWindow::stockAssistant(){showStockAssistant(this,A);}
 
 // Recharge la liste depuis la base Oracle (CRUD : Afficher) puis réaffiche le tableau
-void MainWindow::loadData(){
+void ArticlesModuleWindow::loadData(){
     A=Article::afficher();
     refresh();
 }
 
-void MainWindow::refresh(){
+void ArticlesModuleWindow::refresh(){
     QString q=ui->search->text().toLower();view.clear();
     for(int i=0;i<A.size();++i){auto&a=A[i];if((a.getId()+a.getNom()+a.getCat()+a.getSt()+a.getDesc()).toLower().contains(q))view<<i;}
     int k=ui->cSort->currentIndex();
@@ -266,7 +271,7 @@ void MainWindow::refresh(){
     stats();
 }
 
-void MainWindow::stats(){
+void ArticlesModuleWindow::stats(){
     QMap<QString,int> c;for(auto&a:A)c[a.getCat()]++;
     QVector<QPair<QString,double>> d;for(auto k:c.keys())d<<qMakePair(k,double(c[k]));ui->chDonut->setData(d);
     QVector<QPair<QString,double>> m;const char*mn[]={"Jan","Fév","Mar","Avr","Mai","Juin"};
@@ -275,7 +280,7 @@ void MainWindow::stats(){
     QVector<QPair<QString,double>> t;for(int i=0;i<qMin(5,int(s.size()));++i)t<<qMakePair(s[i].getNom(),double(s[i].getQte()));ui->chBars->setData(t);
 }
 
-bool MainWindow::readForm(Article&a){
+bool ArticlesModuleWindow::readForm(Article&a){
     a={ui->eId->text().trimmed(),ui->eNom->text().trimmed(),ui->cCat->currentText(),ui->sPrix->value(),ui->sQte->value(),ui->dDate->date(),ui->cSt->currentText(),ui->eDesc->toPlainText(),ui->sDem->value(),img};
     if(a.getId().isEmpty()||a.getNom().isEmpty()){QMessageBox::warning(this,"Champs requis","Renseignez l'ID et le nom de l'article.");return false;}
     static const QRegularExpression idNumerique(QStringLiteral("^[0-9]+$"));
@@ -285,24 +290,24 @@ bool MainWindow::readForm(Article&a){
     if(!nomValide.match(a.getNom()).hasMatch()){QMessageBox::warning(this,"Nom invalide","Le nom peut contenir uniquement des lettres, des chiffres et des espaces.");return false;}
     return true;
 }
-void MainWindow::fill(const Article&a){
+void ArticlesModuleWindow::fill(const Article&a){
     ui->eId->setText(a.getId());ui->eNom->setText(a.getNom());ui->cCat->setCurrentText(a.getCat());ui->sPrix->setValue(a.getPrix());ui->sQte->setValue(a.getQte());
     ui->dDate->setDate(a.getDate());ui->cSt->setCurrentText(a.getSt());ui->eDesc->setPlainText(a.getDesc());ui->sDem->setValue(a.getDem());setImg(a.getImg());
 }
-void MainWindow::setImg(const QString&p){
+void ArticlesModuleWindow::setImg(const QString&p){
     img=p;QPixmap pm(p);
     if(p.isEmpty()||pm.isNull()){img.clear();ui->lImg->setPixmap(QPixmap());ui->lImg->setText("Aucune\nimage");}
     else ui->lImg->setPixmap(pm.scaled(ui->lImg->size()-QSize(4,4),Qt::KeepAspectRatio,Qt::SmoothTransformation));
 }
-void MainWindow::onImg(){
+void ArticlesModuleWindow::onImg(){
     QString f=pickImage(this);
     if(!f.isEmpty())setImg(f);
 }
-void MainWindow::onRow(){
+void ArticlesModuleWindow::onRow(){
     auto s=ui->tb->selectionModel()->selectedRows();if(s.isEmpty())return;
     cur=view[s[0].row()];fill(A[cur]);
 }
-void MainWindow::onAdd(){
+void ArticlesModuleWindow::onAdd(){
     Article a;if(!readForm(a))return;
     if(Article::existe(a.getId())){QMessageBox::warning(this,"Doublon","Cet ID existe déjà.");return;}
     if(img.isEmpty()){   // clic sur Ajouter -> on propose d'insérer l'image de l'article
@@ -312,24 +317,24 @@ void MainWindow::onAdd(){
     if(!a.ajouter()){QMessageBox::critical(this,"Erreur BD","L'ajout a échoué (voir la console).");return;}
     cur=-1;loadData();statusBar()->showMessage("Article ajouté",3000);
 }
-void MainWindow::onMod(){
+void ArticlesModuleWindow::onMod(){
     if(cur<0){QMessageBox::information(this,"Modifier","Sélectionnez un article dans la liste.");return;}
     Article a;if(!readForm(a))return;
     a.setId(A[cur].getId());   // la clé primaire ne change pas
     if(!a.modifier()){QMessageBox::critical(this,"Erreur BD","La modification a échoué (voir la console).");return;}
     loadData();statusBar()->showMessage("Article modifié",3000);
 }
-void MainWindow::onDel(){
+void ArticlesModuleWindow::onDel(){
     if(cur<0){QMessageBox::information(this,"Supprimer","Sélectionnez un article dans la liste.");return;}
     if(QMessageBox::question(this,"Supprimer","Supprimer l'article « "+A[cur].getNom()+" » ?")!=QMessageBox::Yes)return;
     if(!Article::supprimer(A[cur].getId())){QMessageBox::critical(this,"Erreur BD","La suppression a échoué (voir la console).");return;}
     cur=-1;loadData();statusBar()->showMessage("Article supprimé",3000);
 }
-void MainWindow::reset(){
+void ArticlesModuleWindow::reset(){
     ui->eId->clear();ui->eNom->clear();ui->cCat->setCurrentIndex(0);ui->sPrix->setValue(0);ui->sQte->setValue(0);ui->dDate->setDate(QDate::currentDate());
     ui->cSt->setCurrentIndex(0);ui->eDesc->clear();ui->sDem->setValue(0);setImg(QString());cur=-1;ui->tb->clearSelection();
 }
-void MainWindow::exportPdf(){
+void ArticlesModuleWindow::exportPdf(){
     QString path=QFileDialog::getSaveFileName(this,"Exporter en PDF","articles.pdf","PDF (*.pdf)");if(path.isEmpty())return;
     QString h="<h2 style='color:#0a2a4a'>Fashionova – Liste des articles</h2><table border='1' cellspacing='0' cellpadding='5' width='100%'>"
               "<tr bgcolor='#f1e4d3'><th>ID</th><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>Demande</th><th>Statut</th></tr>";
@@ -339,3 +344,4 @@ void MainWindow::exportPdf(){
     QPdfWriter w(path);w.setPageSize(QPageSize(QPageSize::A4));QTextDocument d;d.setHtml(h);d.print(&w);
     statusBar()->showMessage("PDF exporté",3000);
 }
+

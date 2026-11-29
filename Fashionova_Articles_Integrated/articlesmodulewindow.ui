@@ -1,7 +1,7 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>MainWindow</class>
- <widget class="QMainWindow" name="MainWindow">
+ <class>ArticlesModuleWindow</class>
+ <widget class="QMainWindow" name="ArticlesModuleWindow">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -1096,22 +1096,25 @@ image</string>
   <customwidget>
    <class>BannerWidget</class>
    <extends>QWidget</extends>
-   <header>widgets.h</header>
+   <header>Fashionova_Articles_Integrated/articlewidgets.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>SideWidget</class>
    <extends>QFrame</extends>
-   <header>widgets.h</header>
+   <header>Fashionova_Articles_Integrated/articlewidgets.h</header>
    <container>1</container>
   </customwidget>
   <customwidget>
    <class>ChartWidget</class>
    <extends>QWidget</extends>
-   <header>widgets.h</header>
+   <header>Fashionova_Articles_Integrated/articlewidgets.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
  <resources/>
  <connections/>
 </ui>
+
+
+

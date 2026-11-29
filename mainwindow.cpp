@@ -3,6 +3,7 @@
 #include "statswidgets.h"
 #include "maquettes/maquettespage.h"
 #include "commandes/commandespage.h"
+#include "Fashionova_Articles_Integrated/articlesmodulewindow.h"
 
 #include <QColor>
 #include <QDate>
@@ -325,8 +326,10 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *maquettes = new MaquettesPage(modules);
     auto *vueCommandes = new CommandesPage(modules);
+    auto *vueArticles = new ArticlesModuleWindow(modules, true);
     modules->addWidget(maquettes);
     modules->addWidget(vueCommandes);
+    modules->addWidget(vueArticles);
 
     const auto naviguer = [this, navs, vueCommandes](int index, const QString &codeClient = {}) {
         navs.at(index)->setChecked(true);
@@ -346,7 +349,7 @@ MainWindow::MainWindow(QWidget *parent)
         updateStats();
     });
     connect(ui->stackPages, &QStackedWidget::currentChanged, this,
-            [this, modules, vueClients, maquettes, vueCommandes, titreClients](int index) {
+            [this, modules, vueClients, maquettes, vueCommandes, vueArticles, titreClients](int index) {
         const auto *page = ui->stackPages->widget(index);
         if (page == ui->pageMaquettes) {
             modules->setCurrentWidget(maquettes);
@@ -354,6 +357,9 @@ MainWindow::MainWindow(QWidget *parent)
         } else if (page == ui->pageCommandes) {
             modules->setCurrentWidget(vueCommandes);
             setWindowTitle(vueCommandes->windowTitle());
+        } else if (page == ui->pageArticles) {
+            modules->setCurrentWidget(vueArticles);
+            setWindowTitle(QStringLiteral("Fashionova — Gestion des Articles"));
         } else {
             modules->setCurrentWidget(vueClients);
             setWindowTitle(titreClients);

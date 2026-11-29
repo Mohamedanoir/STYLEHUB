@@ -1,4 +1,4 @@
-#include "widgets.h"
+#include "articlewidgets.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QLinearGradient>
@@ -165,3 +165,5 @@ QIcon sideIcon(int idx){
     ic.addPixmap(iconPix(idx,QColor("#08213B")),QIcon::Normal,QIcon::On);
     return ic;
 }
+
+
