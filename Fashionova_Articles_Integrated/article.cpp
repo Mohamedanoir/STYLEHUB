@@ -17,19 +17,19 @@ bool Article::ajouter()
     // Use the first available maquette and machine as the default association.
     q.prepare("INSERT INTO ARTICLES (ID_Article, Nom_Article, Categorie, Prix, Quantite_Stock, "
               "Date_Ajout, Statut, Demande, Image, Description, ID_MAQUETTE, ID_MACHINE) "
-              "VALUES (:id, :nom, :cat, :prix, :qte, :date, :st, :dem, :img, :desc, "
+              "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
               "(SELECT MIN(ID_MAQUETTE) FROM MAQUETTES), "
               "(SELECT MIN(ID_MACHINE) FROM MACHINES))");
-    q.bindValue(":id",   id);
-    q.bindValue(":nom",  nom);
-    q.bindValue(":cat",  cat);
-    q.bindValue(":prix", prix);
-    q.bindValue(":qte",  qte);
-    q.bindValue(":date", date);
-    q.bindValue(":st",   st);
-    q.bindValue(":dem",  dem);
-    q.bindValue(":img",  img);
-    q.bindValue(":desc", desc);
+    q.addBindValue(id);
+    q.addBindValue(nom);
+    q.addBindValue(cat);
+    q.addBindValue(prix);
+    q.addBindValue(qte);
+    q.addBindValue(date);
+    q.addBindValue(st);
+    q.addBindValue(dem);
+    q.addBindValue(img);
+    q.addBindValue(desc);
     if (!q.exec()) { qDebug() << "ajouter :" << q.lastError().text(); return false; }
     return true;
 }
@@ -55,19 +55,18 @@ QVector<Article> Article::afficher()
 bool Article::modifier()
 {
     QSqlQuery q;
-    q.prepare("UPDATE ARTICLES SET Nom_Article=:nom, Categorie=:cat, Prix=:prix, Quantite_Stock=:qte, "
-              "Date_Ajout=:date, Statut=:st, Demande=:dem, Image=:img, Description=:desc "
-              "WHERE ID_Article=:id");
-    q.bindValue(":nom",  nom);
-    q.bindValue(":cat",  cat);
-    q.bindValue(":prix", prix);
-    q.bindValue(":qte",  qte);
-    q.bindValue(":date", date);
-    q.bindValue(":st",   st);
-    q.bindValue(":dem",  dem);
-    q.bindValue(":img",  img);
-    q.bindValue(":desc", desc);
-    q.bindValue(":id",   id);
+    q.prepare("UPDATE ARTICLES SET Nom_Article=?, Categorie=?, Prix=?, Quantite_Stock=?, "
+              "Date_Ajout=?, Statut=?, Demande=?, Image=?, Description=? WHERE ID_Article=?");
+    q.addBindValue(nom);
+    q.addBindValue(cat);
+    q.addBindValue(prix);
+    q.addBindValue(qte);
+    q.addBindValue(date);
+    q.addBindValue(st);
+    q.addBindValue(dem);
+    q.addBindValue(img);
+    q.addBindValue(desc);
+    q.addBindValue(id);
     if (!q.exec()) { qDebug() << "modifier :" << q.lastError().text(); return false; }
     return q.numRowsAffected() > 0;
 }
@@ -76,8 +75,8 @@ bool Article::modifier()
 bool Article::supprimer(const QString &id)
 {
     QSqlQuery q;
-    q.prepare("DELETE FROM ARTICLES WHERE ID_Article=:id");
-    q.bindValue(":id", id);
+    q.prepare("DELETE FROM ARTICLES WHERE ID_Article=?");
+    q.addBindValue(id);
     if (!q.exec()) { qDebug() << "supprimer :" << q.lastError().text(); return false; }
     return q.numRowsAffected() > 0;
 }
@@ -85,7 +84,7 @@ bool Article::supprimer(const QString &id)
 bool Article::existe(const QString &id)
 {
     QSqlQuery q;
-    q.prepare("SELECT COUNT(*) FROM ARTICLES WHERE ID_Article=:id");
-    q.bindValue(":id", id);
+    q.prepare("SELECT COUNT(*) FROM ARTICLES WHERE ID_Article=?");
+    q.addBindValue(id);
     return q.exec() && q.next() && q.value(0).toInt() > 0;
 }

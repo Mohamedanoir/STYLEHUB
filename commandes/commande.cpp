@@ -49,21 +49,22 @@ bool CommandeAnwer::ajouter() {
     query.prepare("INSERT INTO COMMANDES (ID_COMMANDE, DATE_COMMANDE, DATE_LIVRAISON_ESTIMEE, "
                   "STATUT, MONTANT_TOTAL, ADRESSE_LIVRAISON, LATITUDE, LONGITUDE, "
                   "MODE_PAIEMENT, ARTICLE, TELEPHONE, NOM_CONTACT, ID_CLIENT) "
-                  "VALUES (:id, :dateCmd, :dateLiv, :statut, :montant, :adresse, :lat, :lng, :modeP, :article, :tel, :nomContact, (SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = :idCli))");
+                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                  "(SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = ?))");
 
-    query.bindValue(":id", idOracle(idCommande));
-    query.bindValue(":dateCmd", dateCommande);
-    query.bindValue(":dateLiv", dateCommande.addDays(2));
-    query.bindValue(":statut", statut);
-    query.bindValue(":montant", montant);
-    query.bindValue(":adresse", adresseLivraison);
-    query.bindValue(":lat", latitude);
-    query.bindValue(":lng", longitude);
-    query.bindValue(":modeP", modePaiement.isEmpty() ? "Carte bancaire" : modePaiement);
-    query.bindValue(":idCli", codeClient);
-    query.bindValue(":article", article);
-    query.bindValue(":tel", telephone);
-    query.bindValue(":nomContact", nomClient);
+    query.addBindValue(idOracle(idCommande));
+    query.addBindValue(dateCommande);
+    query.addBindValue(dateCommande.addDays(2));
+    query.addBindValue(statut);
+    query.addBindValue(montant);
+    query.addBindValue(adresseLivraison);
+    query.addBindValue(latitude);
+    query.addBindValue(longitude);
+    query.addBindValue(modePaiement.isEmpty() ? "Carte bancaire" : modePaiement);
+    query.addBindValue(article);
+    query.addBindValue(telephone);
+    query.addBindValue(nomClient);
+    query.addBindValue(codeClient);
 
     if (!query.exec()) {
         qDebug() << "Erreur ajout commande Oracle :" << query.lastError().text();
@@ -95,8 +96,8 @@ QSqlQueryModel* CommandeAnwer::afficher() {
 // DELETE : Supprimer une commande par son ID
 bool CommandeAnwer::supprimer(QString id) {
     QSqlQuery query;
-    query.prepare("DELETE FROM COMMANDES WHERE ID_COMMANDE = :id");
-    query.bindValue(":id", idOracle(id));
+    query.prepare("DELETE FROM COMMANDES WHERE ID_COMMANDE = ?");
+    query.addBindValue(idOracle(id));
 
     if (!query.exec()) {
         qDebug() << "Erreur suppression commande :" << query.lastError().text();
@@ -108,25 +109,24 @@ bool CommandeAnwer::supprimer(QString id) {
 // UPDATE : Mettre à jour une commande existante
 bool CommandeAnwer::modifier() {
     QSqlQuery query;
-    query.prepare("UPDATE COMMANDES SET ID_CLIENT = (SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = :idCli), "
-                  "DATE_COMMANDE = :dateCmd, DATE_LIVRAISON_ESTIMEE = :dateLiv, STATUT = :statut, MONTANT_TOTAL = :montant, "
-                  "MODE_PAIEMENT = :modePaiement, ADRESSE_LIVRAISON = :adresse, "
-                  "LATITUDE = :lat, LONGITUDE = :lng, ARTICLE = :article, TELEPHONE = :tel, NOM_CONTACT = :nomContact "
-                  "WHERE ID_COMMANDE = :id");
+    query.prepare("UPDATE COMMANDES SET ID_CLIENT = (SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = ?), "
+                  "DATE_COMMANDE = ?, DATE_LIVRAISON_ESTIMEE = ?, STATUT = ?, MONTANT_TOTAL = ?, "
+                  "MODE_PAIEMENT = ?, ADRESSE_LIVRAISON = ?, LATITUDE = ?, LONGITUDE = ?, "
+                  "ARTICLE = ?, TELEPHONE = ?, NOM_CONTACT = ? WHERE ID_COMMANDE = ?");
 
-    query.bindValue(":id", idOracle(idCommande));
-    query.bindValue(":idCli", codeClient);
-    query.bindValue(":article", article);
-    query.bindValue(":tel", telephone);
-    query.bindValue(":nomContact", nomClient);
-    query.bindValue(":dateCmd", dateCommande);
-    query.bindValue(":statut", statut);
-    query.bindValue(":montant", montant);
-    query.bindValue(":modePaiement", modePaiement);
-    query.bindValue(":dateLiv", dateCommande.addDays(2));
-    query.bindValue(":adresse", adresseLivraison);
-    query.bindValue(":lat", latitude);
-    query.bindValue(":lng", longitude);
+    query.addBindValue(codeClient);
+    query.addBindValue(dateCommande);
+    query.addBindValue(dateCommande.addDays(2));
+    query.addBindValue(statut);
+    query.addBindValue(montant);
+    query.addBindValue(modePaiement);
+    query.addBindValue(adresseLivraison);
+    query.addBindValue(latitude);
+    query.addBindValue(longitude);
+    query.addBindValue(article);
+    query.addBindValue(telephone);
+    query.addBindValue(nomClient);
+    query.addBindValue(idOracle(idCommande));
 
     if (!query.exec()) {
         qDebug() << "Erreur modification commande :" << query.lastError().text();

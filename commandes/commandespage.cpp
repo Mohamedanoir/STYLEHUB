@@ -3046,9 +3046,9 @@ QString CommandesPage::processChatbotQuery(const QString &query)
                         else newStatus = "Prête en atelier";
 
                         QSqlQuery qUpdate;
-                        qUpdate.prepare("UPDATE COMMANDES SET STATUT = :st WHERE ID_COMMANDE = :id");
-                        qUpdate.bindValue(":st", newStatus);
-                        qUpdate.bindValue(":id", CommandeAnwer::idOracle(targetId));
+                        qUpdate.prepare("UPDATE COMMANDES SET STATUT = ? WHERE ID_COMMANDE = ?");
+                        qUpdate.addBindValue(newStatus);
+                        qUpdate.addBindValue(CommandeAnwer::idOracle(targetId));
                         if (!qUpdate.exec() || qUpdate.numRowsAffected() <= 0)
                             return tr("La modification du statut a échoué.");
                         emit commandesModifiees();
