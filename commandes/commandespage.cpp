@@ -1077,9 +1077,9 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     nameVBox->setSpacing(1);
 
     formClientNameEdit = new QLineEdit;
-    formClientNameEdit->setReadOnly(true);
     formClientNameEdit->setObjectName("nomClientCommande");
-    formClientNameEdit->setPlaceholderText(tr("Nom de la fiche client"));
+    formClientNameEdit->setMaxLength(100);
+    formClientNameEdit->setPlaceholderText(tr("Nom à afficher dans la commande"));
     connect(formClientNameEdit, &QLineEdit::textChanged, this, &CommandesPage::onClientNameTextChanged);
     nameVBox->addWidget(formClientNameEdit);
 
@@ -1419,7 +1419,8 @@ void CommandesPage::onClientCodeTextChanged(const QString &text)
 
     const QString upperText = text.trimmed().toUpper();
     codeClientValide.clear();
-    formClientNameEdit->clear();
+    const bool garderNomSaisi = formClientNameEdit->isModified();
+    if (!garderNomSaisi) formClientNameEdit->clear();
     formClientPhoneEdit->clear();
     if (text != upperText) {
         int pos = formClientCodeEdit->cursorPosition();
@@ -1454,7 +1455,7 @@ void CommandesPage::onClientCodeTextChanged(const QString &text)
             return;
         }
         codeClientValide = upperText;
-        formClientNameEdit->setText(client.value(0).toString());
+        if (!garderNomSaisi) formClientNameEdit->setText(client.value(0).toString());
         formClientPhoneEdit->setText(client.value(1).toString());
         clientCodeErrorLabel->setText(tr("Client trouvé"));
         clientCodeErrorLabel->setStyleSheet("color: #059669; font-size: 8.5px; font-weight: 600;");
@@ -1672,6 +1673,11 @@ void CommandesPage::onBtnAddClicked()
         return;
     }
 
+    if (name.isEmpty()) {
+        QMessageBox::warning(this, tr("Nom requis"), tr("Saisissez le nom à afficher sur la commande."));
+        formClientNameEdit->setFocus();
+        return;
+    }
     if (client.isEmpty() || client != codeClientValide) {
         QMessageBox::warning(this, tr("Client requis"),
                              tr("Choisissez une fiche client existante ou créez-la dans le module Clients."));
@@ -1740,6 +1746,11 @@ void CommandesPage::onBtnEditClicked()
 
     QString amountStr = formAmountEdit->text().trimmed().replace(",", ".");
 
+    if (name.isEmpty()) {
+        QMessageBox::warning(this, tr("Nom requis"), tr("Saisissez le nom à afficher sur la commande."));
+        formClientNameEdit->setFocus();
+        return;
+    }
     if (client.isEmpty() || client != codeClientValide) {
         QMessageBox::warning(this, tr("Client requis"),
                              tr("Choisissez une fiche client existante ou créez-la dans le module Clients."));
@@ -2154,7 +2165,7 @@ void CommandesPage::setupOrders()
     // les données enregistrées sans écraser le nom de toutes les lignes
     QSqlQuery q("SELECT c.ID_COMMANDE, "
                 "       cl.ID_APP AS ID_CLIENT, "
-                "       NVL(cl.NOM_CLIENT || ' ' || cl.PRENOM_CLIENT, 'Client') AS NOM_CLIENT, "
+                "       COALESCE(c.NOM_CONTACT, TRIM(cl.NOM_CLIENT || ' ' || cl.PRENOM_CLIENT), 'Client') AS NOM_CLIENT, "
                 "       NVL(c.TELEPHONE, NVL(cl.TELEPHONE, '')) AS TELEPHONE, "
                 "       c.ADRESSE_LIVRAISON AS ADRESSE_LIVRAISON, "
                 "       TO_CHAR(c.DATE_COMMANDE, 'DD/MM/YYYY') AS DATE_COMMANDE, "

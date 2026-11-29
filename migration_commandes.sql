@@ -14,5 +14,6 @@ BEGIN
     ajouter_colonne('DATE_LIVRAISON_ESTIMEE', 'DATE');
     ajouter_colonne('ARTICLE', 'VARCHAR2(200)');
     ajouter_colonne('TELEPHONE', 'VARCHAR2(30)');
+    ajouter_colonne('NOM_CONTACT', 'VARCHAR2(100 CHAR)');
 END;
 /

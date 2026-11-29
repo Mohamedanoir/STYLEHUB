@@ -48,8 +48,8 @@ bool CommandeAnwer::ajouter() {
     QSqlQuery query;
     query.prepare("INSERT INTO COMMANDES (ID_COMMANDE, DATE_COMMANDE, DATE_LIVRAISON_ESTIMEE, "
                   "STATUT, MONTANT_TOTAL, ADRESSE_LIVRAISON, LATITUDE, LONGITUDE, "
-                  "MODE_PAIEMENT, ARTICLE, TELEPHONE, ID_CLIENT) "
-                  "VALUES (:id, :dateCmd, :dateLiv, :statut, :montant, :adresse, :lat, :lng, :modeP, :article, :tel, (SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = :idCli))");
+                  "MODE_PAIEMENT, ARTICLE, TELEPHONE, NOM_CONTACT, ID_CLIENT) "
+                  "VALUES (:id, :dateCmd, :dateLiv, :statut, :montant, :adresse, :lat, :lng, :modeP, :article, :tel, :nomContact, (SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = :idCli))");
 
     query.bindValue(":id", idOracle(idCommande));
     query.bindValue(":dateCmd", dateCommande);
@@ -63,6 +63,7 @@ bool CommandeAnwer::ajouter() {
     query.bindValue(":idCli", codeClient);
     query.bindValue(":article", article);
     query.bindValue(":tel", telephone);
+    query.bindValue(":nomContact", nomClient);
 
     if (!query.exec()) {
         qDebug() << "Erreur ajout commande Oracle :" << query.lastError().text();
@@ -74,7 +75,7 @@ bool CommandeAnwer::ajouter() {
 // READ : Modèle tabulaire pour les exports ou vues directes
 QSqlQueryModel* CommandeAnwer::afficher() {
     QSqlQueryModel *model = new QSqlQueryModel();
-    model->setQuery("SELECT c.ID_COMMANDE, cl.ID_APP, cl.NOM_CLIENT || ' ' || cl.PRENOM_CLIENT AS CLIENT, "
+    model->setQuery("SELECT c.ID_COMMANDE, cl.ID_APP, COALESCE(c.NOM_CONTACT, TRIM(cl.NOM_CLIENT || ' ' || cl.PRENOM_CLIENT)) AS CLIENT, "
                     "c.ADRESSE_LIVRAISON, TO_CHAR(c.DATE_COMMANDE, 'DD/MM/YYYY') AS DATE_COMMANDE, "
                     "c.STATUT, c.MONTANT_TOTAL "
                     "FROM COMMANDES c JOIN CLIENTS cl ON c.ID_CLIENT = cl.ID_CLIENT "
@@ -110,13 +111,14 @@ bool CommandeAnwer::modifier() {
     query.prepare("UPDATE COMMANDES SET ID_CLIENT = (SELECT ID_CLIENT FROM CLIENTS WHERE ID_APP = :idCli), "
                   "DATE_COMMANDE = :dateCmd, DATE_LIVRAISON_ESTIMEE = :dateLiv, STATUT = :statut, MONTANT_TOTAL = :montant, "
                   "MODE_PAIEMENT = :modePaiement, ADRESSE_LIVRAISON = :adresse, "
-                  "LATITUDE = :lat, LONGITUDE = :lng, ARTICLE = :article, TELEPHONE = :tel "
+                  "LATITUDE = :lat, LONGITUDE = :lng, ARTICLE = :article, TELEPHONE = :tel, NOM_CONTACT = :nomContact "
                   "WHERE ID_COMMANDE = :id");
 
     query.bindValue(":id", idOracle(idCommande));
     query.bindValue(":idCli", codeClient);
     query.bindValue(":article", article);
     query.bindValue(":tel", telephone);
+    query.bindValue(":nomContact", nomClient);
     query.bindValue(":dateCmd", dateCommande);
     query.bindValue(":statut", statut);
     query.bindValue(":montant", montant);
