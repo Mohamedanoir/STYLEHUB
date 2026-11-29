@@ -1,0 +1,22 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<TriggerOraclev10g class="oracle.dbtools.crest.model.design.storage.oracle.v10g.TriggerOraclev10g" name="TRG_CLIENTS_APP_ID" directorySegmentName="seg_0" id="41823299-F955-72B6-1C4A-564F56F1095F">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>TRG_CLIENTS_APP_ID</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<actions>INSERT</actions>
+<body><![CDATA[BEGIN
+    IF :NEW.ID_CLIENT IS NULL THEN
+        SELECT FASHIONOVA_CLIENT_SEQ.NEXTVAL INTO :NEW.ID_CLIENT FROM DUAL;
+    END IF;
+    IF :NEW.ID_APP IS NULL THEN
+        :NEW.ID_APP := 'CL-' || LPAD(TO_CHAR(:NEW.ID_CLIENT), 3, '0');
+    END IF;
+END;
+]]></body>
+<triggerTime>BEFORE</triggerTime>
+<owner>D93EE3FB-D7DB-E612-869B-393369BF37CB</owner>
+<table>695C7CF0-4677-DBA8-E052-771CA2D7C305</table>
+</TriggerOraclev10g>

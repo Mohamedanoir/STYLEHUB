@@ -1,0 +1,19 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<FKIndexAssociation class="oracle.dbtools.crest.model.design.relational.FKIndexAssociation" directorySegmentName="seg_0" id="FEEB3F12-B34C-FBF0-1FF5-0C39B57A8756" containerWithKeyObject="DF753EF1-CF66-560A-6909-226AACC84CFE" localFKIndex="2F080511-B051-491A-689C-087B5D6D31FC" name="FK_MAQ_EMPLOYE">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>FK_MAQ_EMPLOYE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<referredTableLongName>AZIZ.EMPLOYES</referredTableLongName>
+<deleteRule>NO ACTION</deleteRule>
+<referredTableID>B6D402FA-7857-7082-12F6-6251CDDC51E5</referredTableID>
+<keyObject>B6C52AD1-D2A6-9C07-F392-B4A9EEF8AB34</keyObject>
+<referredKeyID>B6C52AD1-D2A6-9C07-F392-B4A9EEF8AB34</referredKeyID>
+<mandatory>true</mandatory>
+<refColNames>ID_EMPLOYE</refColNames>
+<transferable>true</transferable>
+<rely>false</rely>
+<columnDependencyConstraintGenerateInDDL>true</columnDependencyConstraintGenerateInDDL>
+</FKIndexAssociation>

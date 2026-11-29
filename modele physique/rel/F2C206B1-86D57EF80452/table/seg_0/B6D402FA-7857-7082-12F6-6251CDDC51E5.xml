@@ -1,0 +1,134 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<Table class="oracle.dbtools.crest.model.design.relational.Table" directorySegmentName="seg_0" id="B6D402FA-7857-7082-12F6-6251CDDC51E5" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="EMPLOYES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>EMPLOYES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<allowColumnReorder>false</allowColumnReorder>
+<existDependencyGenerateInDDl>true</existDependencyGenerateInDDl>
+<parsed>true</parsed>
+<columns itemClass="oracle.dbtools.crest.model.design.relational.Column">
+<Column name="ID_EMPLOYE" id="45B505B0-82F4-BCB3-2419-6BA503FF8572">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>EMPLOYES</sourceObjSchema>
+<sourceObjName>ID_EMPLOYE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="NOM_EMPLOYE" id="CA114684-8A47-A505-6C0C-24C810981E65">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>EMPLOYES</sourceObjSchema>
+<sourceObjName>NOM_EMPLOYE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="PRENOM_EMPLOYE" id="AFFF0551-3628-E5C3-21C7-CABB6E8109D4">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>EMPLOYES</sourceObjSchema>
+<sourceObjName>PRENOM_EMPLOYE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="POSTE" id="E2708801-CA24-2CB9-57BF-4DA9AC6B5879">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>EMPLOYES</sourceObjSchema>
+<sourceObjName>POSTE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="SALAIRE" id="56CA7009-5374-372B-42F6-06237A84B4EE">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>EMPLOYES</sourceObjSchema>
+<sourceObjName>SALAIRE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>CK_EMP_SALAIRE</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<dataTypePrecision>10</dataTypePrecision>
+<dataTypeScale>3</dataTypeScale>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Salaire &gt;= 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Salaire &gt;= 0"/>
+</checkConstraint>
+<ownDataTypeParameters>,10,3</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="MOT_DE_PASSE" id="84EB7EB8-0876-C211-52D1-58DF346E3682">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>EMPLOYES</sourceObjSchema>
+<sourceObjName>MOT_DE_PASSE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>100 BYTE</dataTypeSize>
+<ownDataTypeParameters>100 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+</columns>
+<indexes itemClass="oracle.dbtools.crest.model.design.relational.Index">
+<ind_PK_UK id="B6C52AD1-D2A6-9C07-F392-B4A9EEF8AB34" name="PK_EMPLOYES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_EMPLOYES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<pk>true</pk>
+<indexState>Primary Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="45B505B0-82F4-BCB3-2419-6BA503FF8572"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="8D361EDF-104D-1B74-33BC-B30AF7D0153F" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="PK_EMPLOYES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_EMPLOYES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="45B505B0-82F4-BCB3-2419-6BA503FF8572"/>
+</indexColumnUsage>
+</ind_PK_UK>
+</indexes>
+</Table>

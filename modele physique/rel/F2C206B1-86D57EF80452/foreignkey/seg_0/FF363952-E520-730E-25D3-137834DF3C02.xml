@@ -1,0 +1,19 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<FKIndexAssociation class="oracle.dbtools.crest.model.design.relational.FKIndexAssociation" directorySegmentName="seg_0" id="FF363952-E520-730E-25D3-137834DF3C02" containerWithKeyObject="AC4AE5D6-0371-5964-88D0-310BCD664C1A" localFKIndex="21C8E027-B607-B2D8-6C4C-4D706A0AD7C1" name="FK_ART_MACHINE">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>FK_ART_MACHINE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<referredTableLongName>AZIZ.MACHINES</referredTableLongName>
+<deleteRule>NO ACTION</deleteRule>
+<referredTableID>F49C3858-3BE2-7698-27B2-86E782EF093C</referredTableID>
+<keyObject>59EEF86C-B38F-5741-CAF8-E6292DA08C00</keyObject>
+<referredKeyID>59EEF86C-B38F-5741-CAF8-E6292DA08C00</referredKeyID>
+<mandatory>true</mandatory>
+<refColNames>ID_MACHINE</refColNames>
+<transferable>true</transferable>
+<rely>false</rely>
+<columnDependencyConstraintGenerateInDDL>true</columnDependencyConstraintGenerateInDDL>
+</FKIndexAssociation>

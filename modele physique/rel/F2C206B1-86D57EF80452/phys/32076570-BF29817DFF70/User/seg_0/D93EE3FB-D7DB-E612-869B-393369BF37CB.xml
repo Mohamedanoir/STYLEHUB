@@ -1,0 +1,9 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<UserOraclev10g class="oracle.dbtools.crest.model.design.storage.oracle.v10g.UserOraclev10g" name="AZIZ" directorySegmentName="seg_0" id="D93EE3FB-D7DB-E612-869B-393369BF37CB">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjName>AZIZ</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+</UserOraclev10g>

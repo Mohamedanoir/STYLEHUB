@@ -1,0 +1,175 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<Table class="oracle.dbtools.crest.model.design.relational.Table" directorySegmentName="seg_0" id="F49C3858-3BE2-7698-27B2-86E782EF093C" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="MACHINES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>MACHINES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<allowColumnReorder>false</allowColumnReorder>
+<existDependencyGenerateInDDl>true</existDependencyGenerateInDDl>
+<parsed>true</parsed>
+<columns itemClass="oracle.dbtools.crest.model.design.relational.Column">
+<Column name="ID_MACHINE" id="08DC4C18-F5C8-8505-87EF-93CF4D25EC35">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>ID_MACHINE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="NOM_MACHINE" id="DD8EF0DC-3C76-754B-BCCF-8B64E3FC819A">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>NOM_MACHINE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="TYPE_MACHINE" id="863545D6-BD86-FF9C-A38A-5269F8E7DEB7">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>TYPE_MACHINE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="ETAT" id="3CCEBE94-2ED4-63B1-87D3-5F05D8928C9F">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>ETAT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>30 BYTE</dataTypeSize>
+<ownDataTypeParameters>30 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="DATE_PROCHAINE_MAINTENANCE" id="2B01EE4A-0DE7-92AF-FD4C-9FAC3BFA9DE2">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>DATE_PROCHAINE_MAINTENANCE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT007</logicalDatatype>
+<dataTypeSize>7</dataTypeSize>
+<ownDataTypeParameters>7,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="HEURES_FONCTIONNEMENT" id="AC5D73D6-8610-1573-47C8-E1F28E3A81E0">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>HEURES_FONCTIONNEMENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>SYS_C007058</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Heures_Fonctionnement &gt;= 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Heures_Fonctionnement &gt;= 0"/>
+</checkConstraint>
+<defaultValue>0</defaultValue>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="PIECES_PRODUITES" id="63B1C836-3247-2DE2-4694-16D53C169CFF">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>PIECES_PRODUITES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>SYS_C007059</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Pieces_Produites &gt;= 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Pieces_Produites &gt;= 0"/>
+</checkConstraint>
+<defaultValue>0</defaultValue>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="HEURES_ARRET" id="3DCD4CF8-269A-F833-8DAE-E5B2F0AF9C58">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MACHINES</sourceObjSchema>
+<sourceObjName>HEURES_ARRET</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>SYS_C007060</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Heures_Arret &gt;= 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Heures_Arret &gt;= 0"/>
+</checkConstraint>
+<defaultValue>0</defaultValue>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+</columns>
+<indexes itemClass="oracle.dbtools.crest.model.design.relational.Index">
+<ind_PK_UK id="59EEF86C-B38F-5741-CAF8-E6292DA08C00" name="PK_MACHINES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_MACHINES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<pk>true</pk>
+<indexState>Primary Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="08DC4C18-F5C8-8505-87EF-93CF4D25EC35"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="EF811757-FC0A-A99A-841E-7CDC7A06051E" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="PK_MACHINES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_MACHINES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="08DC4C18-F5C8-8505-87EF-93CF4D25EC35"/>
+</indexColumnUsage>
+</ind_PK_UK>
+</indexes>
+</Table>

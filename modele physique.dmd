@@ -1,0 +1,8 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<OSDM_Design class="oracle.dbtools.crest.model.design.Design" name="modele physique" id="5F9E6B49-B79F-754C-546D-8236E073DC0F" version="3.5">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:15:23 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<capitalNames>false</capitalNames>
+<designId>5F9E6B49-B79F-754C-546D-8236E073DC0F</designId>
+</OSDM_Design>

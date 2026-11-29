@@ -1,0 +1,19 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<FKIndexAssociation class="oracle.dbtools.crest.model.design.relational.FKIndexAssociation" directorySegmentName="seg_0" id="10384D3C-80AE-F37D-3C61-30FCAA850697" containerWithKeyObject="AC4AE5D6-0371-5964-88D0-310BCD664C1A" localFKIndex="8BD33FF3-D635-93A0-0369-7AD1D1242B73" name="FK_ART_MAQUETTE">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>FK_ART_MAQUETTE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<referredTableLongName>AZIZ.MAQUETTES</referredTableLongName>
+<deleteRule>NO ACTION</deleteRule>
+<referredTableID>DF753EF1-CF66-560A-6909-226AACC84CFE</referredTableID>
+<keyObject>386F8C6A-C850-15AC-CE3A-79B8DFAF8161</keyObject>
+<referredKeyID>386F8C6A-C850-15AC-CE3A-79B8DFAF8161</referredKeyID>
+<mandatory>true</mandatory>
+<refColNames>ID_MAQUETTE</refColNames>
+<transferable>true</transferable>
+<rely>false</rely>
+<columnDependencyConstraintGenerateInDDL>true</columnDependencyConstraintGenerateInDDL>
+</FKIndexAssociation>

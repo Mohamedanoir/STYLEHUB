@@ -1,0 +1,114 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<TableProxyOraclev11g class="oracle.dbtools.crest.model.design.storage.oracle.v11g.TableProxyOraclev11g" name="ARTICLES" directorySegmentName="seg_0" id="AC4AE5D6-0371-5964-88D0-310BCD664C1A">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<logging>YES</logging>
+<partitionedRowMovement>DISABLE</partitionedRowMovement>
+<segment>1AAF5269-3AD6-6E0B-30E1-D9F96ABB0253</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<temporaryChanged>false</temporaryChanged>
+<accessDriverType>oracle_loader</accessDriverType>
+<rejectLimit></rejectLimit>
+<columnProxies itemClass="oracle.dbtools.crest.model.design.storage.oracle.v12c.ColumnProxyOraclev12c">
+<ColumnProxy name="NOM_ARTICLE" id="0EF40361-4919-158F-5AF8-10A0EB59E7E7">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="IMAGE" id="1889E2C0-23A1-3450-045B-C6A4488D3CE2">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="CATEGORIE" id="2AE511A7-B659-3DB2-6299-A17301F2C1B5">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ID_MAQUETTE" id="378F0AAD-CE43-E1C5-E075-947668A39D13">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="DEMANDE" id="38236280-53F4-0564-5C8F-E3122C9D9A43">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>0</defaultValue>
+</ColumnProxy>
+<ColumnProxy name="ID_MACHINE" id="4EB8C511-30F2-3785-3303-F40EB1BFE3CA">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="PRIX" id="52CFAEC3-D043-A5B9-E825-10163A1173A9">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="DESCRIPTION" id="8A9D4BFC-08CD-9780-7331-EF2B4011CA46">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="STATUT" id="982C9A13-AE09-87F6-4E0D-61DCAB59CDD4">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="DATE_AJOUT" id="DB71551B-E687-B797-D200-C583CED7B7CE">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>SYSDATE</defaultValue>
+</ColumnProxy>
+<ColumnProxy name="QUANTITE_STOCK" id="DFF04E49-CCA6-61A6-0C82-BBBDDE32A5EC">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>0</defaultValue>
+</ColumnProxy>
+<ColumnProxy name="ID_ARTICLE" id="E15A994E-ADC3-0051-94FD-34066142D5D7">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+</columnProxies>
+<indexProxies>
+<IndexProxy class="oracle.dbtools.crest.model.design.storage.oracle.v10g.IndexProxyOraclev10g" name="PK_ARTICLES" id="9A6B8CE9-C16B-D1C8-259A-CCA870519CF1">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+</IndexProxy>
+</indexProxies>
+<foreignKeys>
+<ForeignKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.FKProxyOraclev10g" name="FK_ART_MACHINE" id="21C8E027-B607-B2D8-6C4C-4D706A0AD7C1">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ForeignKey>
+<ForeignKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.FKProxyOraclev10g" name="FK_ART_MAQUETTE" id="8BD33FF3-D635-93A0-0369-7AD1D1242B73">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ForeignKey>
+</foreignKeys>
+<primaryKeys>
+<PrimaryKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.PKProxyOraclev10g" name="PK_ARTICLES" id="E14D9AB4-3CCD-CBD4-EC71-58D2F6B392A3">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<existingIndex>9A6B8CE9-C16B-D1C8-259A-CCA870519CF1</existingIndex>
+<indexSegment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</indexSegment>
+<indexSort>SORTED</indexSort>
+<usingIndex>BY INDEX NAME</usingIndex>
+</PrimaryKey>
+</primaryKeys>
+</TableProxyOraclev11g>

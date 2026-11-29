@@ -1,0 +1,229 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<Table class="oracle.dbtools.crest.model.design.relational.Table" directorySegmentName="seg_0" id="DF753EF1-CF66-560A-6909-226AACC84CFE" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="MAQUETTES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>MAQUETTES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<allowColumnReorder>false</allowColumnReorder>
+<existDependencyGenerateInDDl>true</existDependencyGenerateInDDl>
+<parsed>true</parsed>
+<columns itemClass="oracle.dbtools.crest.model.design.relational.Column">
+<Column name="ID_MAQUETTE" id="1AB57772-1ACF-9584-4050-B14C438C15FA">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>ID_MAQUETTE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="NOM_MAQUETTE" id="F4272575-5CDD-4012-0635-05EF75C563AE">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>NOM_MAQUETTE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="TYPE_MAQUETTE" id="0CD43D2C-8197-8017-1EC6-1EC245950D25">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>TYPE_MAQUETTE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>30 BYTE</dataTypeSize>
+<ownDataTypeParameters>30 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="DATE_DE_CREATION" id="828F02E5-8B46-7872-7222-D550E51D1B47">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>DATE_DE_CREATION</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT007</logicalDatatype>
+<dataTypeSize>7</dataTypeSize>
+<defaultValue>SYSDATE</defaultValue>
+<ownDataTypeParameters>7,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="STATUT" id="3039A472-138B-1F21-6A72-78CF3D415653">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>STATUT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>30 BYTE</dataTypeSize>
+<ownDataTypeParameters>30 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="TAILLE" id="11599A3B-CFB9-909F-3D58-8EFF19CB519D">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>TAILLE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>10 BYTE</dataTypeSize>
+<ownDataTypeParameters>10 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="LARGEUR" id="BF2187C1-DBD3-E0AA-BE9E-A68EE41C473C">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>LARGEUR</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>CK_MAQ_LARGEUR</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<dataTypePrecision>6</dataTypePrecision>
+<dataTypeScale>2</dataTypeScale>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Largeur  &gt; 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Largeur  &gt; 0"/>
+</checkConstraint>
+<ownDataTypeParameters>,6,2</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="LONGUEUR" id="977DCD9D-DEA5-03D4-53AB-E1E306E6A2CE">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>LONGUEUR</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>CK_MAQ_LONGUEUR</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<dataTypePrecision>6</dataTypePrecision>
+<dataTypeScale>2</dataTypeScale>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Longueur &gt; 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Longueur &gt; 0"/>
+</checkConstraint>
+<ownDataTypeParameters>,6,2</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="DESCRIPTION" id="2B905933-7DFE-ECB8-BA47-2E563067ED5B">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>DESCRIPTION</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>500 BYTE</dataTypeSize>
+<ownDataTypeParameters>500 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="VIDEO" id="98EC38D5-70B6-3953-2969-8E4B5B044CCA">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>VIDEO</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>255 BYTE</dataTypeSize>
+<ownDataTypeParameters>255 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="ID_EMPLOYE" id="E35DAFA5-4BBB-4734-57F1-6C8DDA6D2549">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>MAQUETTES</sourceObjSchema>
+<sourceObjName>ID_EMPLOYE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+<associations>
+<colAssociation fkAssociation="FEEB3F12-B34C-FBF0-1FF5-0C39B57A8756" referredColumn="45B505B0-82F4-BCB3-2419-6BA503FF8572"/>
+</associations>
+</Column>
+</columns>
+<indexes itemClass="oracle.dbtools.crest.model.design.relational.Index">
+<ind_PK_UK id="386F8C6A-C850-15AC-CE3A-79B8DFAF8161" name="PK_MAQUETTES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_MAQUETTES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<pk>true</pk>
+<indexState>Primary Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="1AB57772-1ACF-9584-4050-B14C438C15FA"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="C4E8BB10-0B2E-24D1-AD3D-862C53EB5A0A" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="PK_MAQUETTES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_MAQUETTES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="1AB57772-1ACF-9584-4050-B14C438C15FA"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="2F080511-B051-491A-689C-087B5D6D31FC" name="FK_MAQ_EMPLOYE">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Foreign Key</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="E35DAFA5-4BBB-4734-57F1-6C8DDA6D2549"/>
+</indexColumnUsage>
+</ind_PK_UK>
+</indexes>
+</Table>

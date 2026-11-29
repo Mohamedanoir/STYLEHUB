@@ -1,0 +1,115 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<Table class="oracle.dbtools.crest.model.design.relational.Table" directorySegmentName="seg_0" id="F3E4F4FF-3639-F380-519C-601AD3A08ECE" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="CONTENIR">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>CONTENIR</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<allowColumnReorder>false</allowColumnReorder>
+<existDependencyGenerateInDDl>true</existDependencyGenerateInDDl>
+<parsed>true</parsed>
+<columns itemClass="oracle.dbtools.crest.model.design.relational.Column">
+<Column name="ID_COMMANDE" id="18AAA151-EBEF-E628-10F0-0D39C680B7DD">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CONTENIR</sourceObjSchema>
+<sourceObjName>ID_COMMANDE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+<associations>
+<colAssociation fkAssociation="8DFE2066-FD12-3301-F2CA-3080227265A0" referredColumn="022DED3E-F4C3-4360-A22E-FE16CE13FE5D"/>
+</associations>
+</Column>
+<Column name="ID_ARTICLE" id="B3594D00-58E3-B071-BD42-A6C9DCF2538B">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CONTENIR</sourceObjSchema>
+<sourceObjName>ID_ARTICLE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+<associations>
+<colAssociation fkAssociation="DA32A4C9-9CE4-7A31-39F3-0FB5F03F0C24" referredColumn="E15A994E-ADC3-0051-94FD-34066142D5D7"/>
+</associations>
+</Column>
+<Column name="QUANTITE" id="E53F929E-83A4-F515-BF5D-55701A99EB09">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CONTENIR</sourceObjSchema>
+<sourceObjName>QUANTITE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>CK_CONT_QTE</constraintName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Quantite &gt; 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Quantite &gt; 0"/>
+</checkConstraint>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+</columns>
+<indexes itemClass="oracle.dbtools.crest.model.design.relational.Index">
+<ind_PK_UK id="7FCE3BE9-0D7F-329C-993C-E372A4F135A9" name="PK_CONTENIR">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_CONTENIR</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<pk>true</pk>
+<indexState>Primary Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="18AAA151-EBEF-E628-10F0-0D39C680B7DD"/>
+<colUsage columnID="B3594D00-58E3-B071-BD42-A6C9DCF2538B"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="BFA5B783-B2A0-E78A-774E-B240BB9777C8" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="PK_CONTENIR">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_CONTENIR</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="18AAA151-EBEF-E628-10F0-0D39C680B7DD"/>
+<colUsage columnID="B3594D00-58E3-B071-BD42-A6C9DCF2538B"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="356267B4-0215-DA85-F466-3C81866CFDBC" name="FK_CONT_ARTICLE">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Foreign Key</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="B3594D00-58E3-B071-BD42-A6C9DCF2538B"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="CD7B2301-4C79-A57D-6E8F-33EFF1B99D77" name="FK_CONT_COMMANDE">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Foreign Key</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="18AAA151-EBEF-E628-10F0-0D39C680B7DD"/>
+</indexColumnUsage>
+</ind_PK_UK>
+</indexes>
+</Table>

@@ -1,0 +1,256 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<Table class="oracle.dbtools.crest.model.design.relational.Table" directorySegmentName="seg_0" id="695C7CF0-4677-DBA8-E052-771CA2D7C305" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="CLIENTS">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>CLIENTS</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<allowColumnReorder>false</allowColumnReorder>
+<existDependencyGenerateInDDl>true</existDependencyGenerateInDDl>
+<parsed>true</parsed>
+<columns itemClass="oracle.dbtools.crest.model.design.relational.Column">
+<Column name="ID_CLIENT" id="2AFC7AF5-83F8-33AD-C517-43CBE75C7540">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>ID_CLIENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="NOM_CLIENT" id="5BADA91F-D2A8-2D80-A09D-C99C399B2D4D">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>NOM_CLIENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="PRENOM_CLIENT" id="CAA4281E-C9BF-C3E4-904E-634E7F186E91">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>PRENOM_CLIENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>50 BYTE</dataTypeSize>
+<ownDataTypeParameters>50 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="TELEPHONE" id="778FEE66-68CB-655B-2E7A-E4560247AFCB">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>TELEPHONE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>20 BYTE</dataTypeSize>
+<ownDataTypeParameters>20 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="EMAIL" id="C6B26EB6-E5E7-867A-9B26-3B970369ED73">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>EMAIL</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>100 BYTE</dataTypeSize>
+<ownDataTypeParameters>100 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="HISTORIQUE_ACHATS" id="3A1A377F-BE75-643C-EE81-117912ECF8EF">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>HISTORIQUE_ACHATS</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>500 BYTE</dataTypeSize>
+<ownDataTypeParameters>500 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="REMARQUES" id="594F331F-6BCE-40BC-12E3-7679122C7070">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>REMARQUES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>500 BYTE</dataTypeSize>
+<ownDataTypeParameters>500 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="ID_APP" id="19AC1608-296D-FAA6-F150-EBD18BC3625F">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>ID_APP</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>10 BYTE</dataTypeSize>
+<ownDataTypeParameters>10 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="ADRESSE" id="D668EA22-BA91-A92E-B13E-49C20098835B">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>ADRESSE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>200 BYTE</dataTypeSize>
+<ownDataTypeParameters>200 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="TYPE_CLIENT" id="3BCBF906-5181-F6F9-CC7F-AABBBDE5B49F">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>TYPE_CLIENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>10 BYTE</dataTypeSize>
+<ownDataTypeParameters>10 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="DATE_INSCRIPTION" id="05DF921B-2042-09AB-0842-5280D083A56A">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>CLIENTS</sourceObjSchema>
+<sourceObjName>DATE_INSCRIPTION</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT007</logicalDatatype>
+<dataTypeSize>7</dataTypeSize>
+<ownDataTypeParameters>7,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+</columns>
+<indexes itemClass="oracle.dbtools.crest.model.design.relational.Index">
+<ind_PK_UK id="E7BE9715-9F41-50E8-9526-BDB203BBF26D" name="PK_CLIENTS">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_CLIENTS</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<pk>true</pk>
+<indexState>Primary Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="2AFC7AF5-83F8-33AD-C517-43CBE75C7540"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="651C36C0-D185-B4D6-35C4-9B7D91099C94" name="UK_CLIENTS_ID_APP">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>UK_CLIENTS_ID_APP</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="19AC1608-296D-FAA6-F150-EBD18BC3625F"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="DABB23C2-F10A-2BA8-61DB-1666BE20B7C6" name="UQ_CLIENTS_EMAIL">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>UQ_CLIENTS_EMAIL</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="C6B26EB6-E5E7-867A-9B26-3B970369ED73"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="1F245AFF-3C61-0055-B2AA-3B84B850E087" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="PK_CLIENTS">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_CLIENTS</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="2AFC7AF5-83F8-33AD-C517-43CBE75C7540"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="AC8044B8-1655-F228-FEA1-C4094DAC34DD" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="UK_CLIENTS_ID_APP">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>UK_CLIENTS_ID_APP</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="19AC1608-296D-FAA6-F150-EBD18BC3625F"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="24A884C7-D6C1-6B06-4254-AF727312F208" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="UQ_CLIENTS_EMAIL">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>UQ_CLIENTS_EMAIL</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="C6B26EB6-E5E7-867A-9B26-3B970369ED73"/>
+</indexColumnUsage>
+</ind_PK_UK>
+</indexes>
+</Table>

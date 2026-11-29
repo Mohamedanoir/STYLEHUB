@@ -1,0 +1,195 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<Table class="oracle.dbtools.crest.model.design.relational.Table" directorySegmentName="seg_0" id="1A754AE2-6B50-C56D-290B-302D76E5F9A1" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="COMMANDES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>COMMANDES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<allowColumnReorder>false</allowColumnReorder>
+<existDependencyGenerateInDDl>true</existDependencyGenerateInDDl>
+<parsed>true</parsed>
+<columns itemClass="oracle.dbtools.crest.model.design.relational.Column">
+<Column name="ID_COMMANDE" id="022DED3E-F4C3-4360-A22E-FE16CE13FE5D">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>ID_COMMANDE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="DATE_COMMANDE" id="F87D4977-821C-46B9-F18D-FD6832D45BE7">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>DATE_COMMANDE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT007</logicalDatatype>
+<dataTypeSize>7</dataTypeSize>
+<defaultValue>SYSDATE</defaultValue>
+<ownDataTypeParameters>7,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="STATUT" id="D8A8FA65-0022-7981-3708-056E8F15698F">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>STATUT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>30 BYTE</dataTypeSize>
+<ownDataTypeParameters>30 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="MONTANT_TOTAL" id="9A1AC25E-C2C1-77F7-B18F-8F43DFDC551C">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>MONTANT_TOTAL</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<constraintName>CK_CMD_MONTANT</constraintName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<dataTypePrecision>10</dataTypePrecision>
+<dataTypeScale>3</dataTypeScale>
+<checkConstraint>
+<implementationDef dbType="Generic Constraint" definition="Montant_Total &gt;= 0"/>
+<implementationDef dbType="Oracle Database 11g" definition="Montant_Total &gt;= 0"/>
+</checkConstraint>
+<ownDataTypeParameters>,10,3</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="ADRESSE_LIVRAISON" id="1A645E89-1037-5D47-748C-32B911CD5CD1">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>ADRESSE_LIVRAISON</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>200 BYTE</dataTypeSize>
+<ownDataTypeParameters>200 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="LATITUDE" id="4E39F557-5A4D-17DE-3EE6-5B20D3455B3D">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>LATITUDE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<dataTypePrecision>9</dataTypePrecision>
+<dataTypeScale>6</dataTypeScale>
+<ownDataTypeParameters>,9,6</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="LONGITUDE" id="D2990876-9CE3-A396-3738-6C6B466655AC">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>LONGITUDE</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<dataTypePrecision>9</dataTypePrecision>
+<dataTypeScale>6</dataTypeScale>
+<ownDataTypeParameters>,9,6</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="MODE_PAIEMENT" id="29FF8C66-E221-78AF-5E80-360F1662205E">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>MODE_PAIEMENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<nullsAllowed>true</nullsAllowed>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT024</logicalDatatype>
+<dataTypeSize>30 BYTE</dataTypeSize>
+<ownDataTypeParameters>30 BYTE,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+</Column>
+<Column name="ID_CLIENT" id="4C4FE0E2-87E0-7C76-97C7-6A2E9D90E8B8">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>COMMANDES</sourceObjSchema>
+<sourceObjName>ID_CLIENT</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<useDomainConstraints>false</useDomainConstraints>
+<use>1</use>
+<logicalDatatype>LOGDT019</logicalDatatype>
+<ownDataTypeParameters>,,</ownDataTypeParameters>
+<autoIncrementCycle>false</autoIncrementCycle>
+<associations>
+<colAssociation fkAssociation="98D8AFF8-ED0B-A486-6162-145FF952C509" referredColumn="2AFC7AF5-83F8-33AD-C517-43CBE75C7540"/>
+</associations>
+</Column>
+</columns>
+<indexes itemClass="oracle.dbtools.crest.model.design.relational.Index">
+<ind_PK_UK id="8F56D377-D403-0855-A27A-3A5B4441BC6C" name="PK_COMMANDES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_COMMANDES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<pk>true</pk>
+<indexState>Primary Constraint</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="022DED3E-F4C3-4360-A22E-FE16CE13FE5D"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="D66AD46C-D4BE-DEEC-67BD-5947A4A0AAEC" schemaObject="B3C44865-166A-3E96-2D25-B46D6E870D74" name="PK_COMMANDES">
+<sourceConnName>Connexion_aziz</sourceConnName>
+<sourceObjSchema>AZIZ</sourceObjSchema>
+<sourceObjName>PK_COMMANDES</sourceObjName>
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Unique Plain Index</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="022DED3E-F4C3-4360-A22E-FE16CE13FE5D"/>
+</indexColumnUsage>
+</ind_PK_UK>
+<ind_PK_UK id="B3EF6213-59BA-754C-F736-FFC44858A072" name="FK_CMD_CLIENT">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<indexState>Foreign Key</indexState>
+<isSurrogateKey>false</isSurrogateKey>
+<indexColumnUsage>
+<colUsage columnID="4C4FE0E2-87E0-7C76-97C7-6A2E9D90E8B8"/>
+</indexColumnUsage>
+</ind_PK_UK>
+</indexes>
+</Table>

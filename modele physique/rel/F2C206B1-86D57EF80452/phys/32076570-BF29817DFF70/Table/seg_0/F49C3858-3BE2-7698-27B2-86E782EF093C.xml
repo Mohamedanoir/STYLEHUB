@@ -1,0 +1,82 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<TableProxyOraclev11g class="oracle.dbtools.crest.model.design.storage.oracle.v11g.TableProxyOraclev11g" name="MACHINES" directorySegmentName="seg_0" id="F49C3858-3BE2-7698-27B2-86E782EF093C">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<logging>YES</logging>
+<partitionedRowMovement>DISABLE</partitionedRowMovement>
+<segment>1AAF5269-3AD6-6E0B-30E1-D9F96ABB0253</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<temporaryChanged>false</temporaryChanged>
+<accessDriverType>oracle_loader</accessDriverType>
+<rejectLimit></rejectLimit>
+<columnProxies itemClass="oracle.dbtools.crest.model.design.storage.oracle.v12c.ColumnProxyOraclev12c">
+<ColumnProxy name="ID_MACHINE" id="08DC4C18-F5C8-8505-87EF-93CF4D25EC35">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="DATE_PROCHAINE_MAINTENANCE" id="2B01EE4A-0DE7-92AF-FD4C-9FAC3BFA9DE2">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ETAT" id="3CCEBE94-2ED4-63B1-87D3-5F05D8928C9F">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="HEURES_ARRET" id="3DCD4CF8-269A-F833-8DAE-E5B2F0AF9C58">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>0</defaultValue>
+</ColumnProxy>
+<ColumnProxy name="PIECES_PRODUITES" id="63B1C836-3247-2DE2-4694-16D53C169CFF">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>0</defaultValue>
+</ColumnProxy>
+<ColumnProxy name="TYPE_MACHINE" id="863545D6-BD86-FF9C-A38A-5269F8E7DEB7">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="HEURES_FONCTIONNEMENT" id="AC5D73D6-8610-1573-47C8-E1F28E3A81E0">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>0</defaultValue>
+</ColumnProxy>
+<ColumnProxy name="NOM_MACHINE" id="DD8EF0DC-3C76-754B-BCCF-8B64E3FC819A">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+</columnProxies>
+<indexProxies>
+<IndexProxy class="oracle.dbtools.crest.model.design.storage.oracle.v10g.IndexProxyOraclev10g" name="PK_MACHINES" id="EF811757-FC0A-A99A-841E-7CDC7A06051E">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+</IndexProxy>
+</indexProxies>
+<primaryKeys>
+<PrimaryKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.PKProxyOraclev10g" name="PK_MACHINES" id="59EEF86C-B38F-5741-CAF8-E6292DA08C00">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<existingIndex>EF811757-FC0A-A99A-841E-7CDC7A06051E</existingIndex>
+<indexSegment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</indexSegment>
+<indexSort>SORTED</indexSort>
+<usingIndex>BY INDEX NAME</usingIndex>
+</PrimaryKey>
+</primaryKeys>
+</TableProxyOraclev11g>

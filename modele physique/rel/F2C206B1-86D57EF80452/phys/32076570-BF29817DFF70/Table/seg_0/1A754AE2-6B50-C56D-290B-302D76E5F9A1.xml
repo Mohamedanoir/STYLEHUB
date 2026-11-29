@@ -1,0 +1,92 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<TableProxyOraclev11g class="oracle.dbtools.crest.model.design.storage.oracle.v11g.TableProxyOraclev11g" name="COMMANDES" directorySegmentName="seg_0" id="1A754AE2-6B50-C56D-290B-302D76E5F9A1">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<logging>YES</logging>
+<partitionedRowMovement>DISABLE</partitionedRowMovement>
+<segment>1AAF5269-3AD6-6E0B-30E1-D9F96ABB0253</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<temporaryChanged>false</temporaryChanged>
+<accessDriverType>oracle_loader</accessDriverType>
+<rejectLimit></rejectLimit>
+<columnProxies itemClass="oracle.dbtools.crest.model.design.storage.oracle.v12c.ColumnProxyOraclev12c">
+<ColumnProxy name="ID_COMMANDE" id="022DED3E-F4C3-4360-A22E-FE16CE13FE5D">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ADRESSE_LIVRAISON" id="1A645E89-1037-5D47-748C-32B911CD5CD1">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="MODE_PAIEMENT" id="29FF8C66-E221-78AF-5E80-360F1662205E">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ID_CLIENT" id="4C4FE0E2-87E0-7C76-97C7-6A2E9D90E8B8">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="LATITUDE" id="4E39F557-5A4D-17DE-3EE6-5B20D3455B3D">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="MONTANT_TOTAL" id="9A1AC25E-C2C1-77F7-B18F-8F43DFDC551C">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="LONGITUDE" id="D2990876-9CE3-A396-3738-6C6B466655AC">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="STATUT" id="D8A8FA65-0022-7981-3708-056E8F15698F">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="DATE_COMMANDE" id="F87D4977-821C-46B9-F18D-FD6832D45BE7">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<defaultValue>SYSDATE</defaultValue>
+</ColumnProxy>
+</columnProxies>
+<indexProxies>
+<IndexProxy class="oracle.dbtools.crest.model.design.storage.oracle.v10g.IndexProxyOraclev10g" name="PK_COMMANDES" id="D66AD46C-D4BE-DEEC-67BD-5947A4A0AAEC">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+</IndexProxy>
+</indexProxies>
+<foreignKeys>
+<ForeignKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.FKProxyOraclev10g" name="FK_CMD_CLIENT" id="B3EF6213-59BA-754C-F736-FFC44858A072">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ForeignKey>
+</foreignKeys>
+<primaryKeys>
+<PrimaryKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.PKProxyOraclev10g" name="PK_COMMANDES" id="8F56D377-D403-0855-A27A-3A5B4441BC6C">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<existingIndex>D66AD46C-D4BE-DEEC-67BD-5947A4A0AAEC</existingIndex>
+<indexSegment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</indexSegment>
+<indexSort>SORTED</indexSort>
+<usingIndex>BY INDEX NAME</usingIndex>
+</PrimaryKey>
+</primaryKeys>
+</TableProxyOraclev11g>

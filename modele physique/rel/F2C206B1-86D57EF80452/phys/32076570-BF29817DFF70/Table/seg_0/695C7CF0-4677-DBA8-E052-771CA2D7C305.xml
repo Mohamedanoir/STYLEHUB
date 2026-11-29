@@ -1,0 +1,134 @@
+<?xml version = '1.0' encoding = 'UTF-8'?>
+<TableProxyOraclev11g class="oracle.dbtools.crest.model.design.storage.oracle.v11g.TableProxyOraclev11g" name="CLIENTS" directorySegmentName="seg_0" id="695C7CF0-4677-DBA8-E052-771CA2D7C305">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:09 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<logging>YES</logging>
+<partitionedRowMovement>DISABLE</partitionedRowMovement>
+<segment>1AAF5269-3AD6-6E0B-30E1-D9F96ABB0253</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<temporaryChanged>false</temporaryChanged>
+<accessDriverType>oracle_loader</accessDriverType>
+<rejectLimit></rejectLimit>
+<columnProxies itemClass="oracle.dbtools.crest.model.design.storage.oracle.v12c.ColumnProxyOraclev12c">
+<ColumnProxy name="DATE_INSCRIPTION" id="05DF921B-2042-09AB-0842-5280D083A56A">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ID_APP" id="19AC1608-296D-FAA6-F150-EBD18BC3625F">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ID_CLIENT" id="2AFC7AF5-83F8-33AD-C517-43CBE75C7540">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="HISTORIQUE_ACHATS" id="3A1A377F-BE75-643C-EE81-117912ECF8EF">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="TYPE_CLIENT" id="3BCBF906-5181-F6F9-CC7F-AABBBDE5B49F">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="REMARQUES" id="594F331F-6BCE-40BC-12E3-7679122C7070">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="NOM_CLIENT" id="5BADA91F-D2A8-2D80-A09D-C99C399B2D4D">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="TELEPHONE" id="778FEE66-68CB-655B-2E7A-E4560247AFCB">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="EMAIL" id="C6B26EB6-E5E7-867A-9B26-3B970369ED73">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="PRENOM_CLIENT" id="CAA4281E-C9BF-C3E4-904E-634E7F186E91">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+<ColumnProxy name="ADRESSE" id="D668EA22-BA91-A92E-B13E-49C20098835B">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+</ColumnProxy>
+</columnProxies>
+<indexProxies>
+<IndexProxy class="oracle.dbtools.crest.model.design.storage.oracle.v10g.IndexProxyOraclev10g" name="PK_CLIENTS" id="1F245AFF-3C61-0055-B2AA-3B84B850E087">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+</IndexProxy>
+<IndexProxy class="oracle.dbtools.crest.model.design.storage.oracle.v10g.IndexProxyOraclev10g" name="UQ_CLIENTS_EMAIL" id="24A884C7-D6C1-6B06-4254-AF727312F208">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+</IndexProxy>
+<IndexProxy class="oracle.dbtools.crest.model.design.storage.oracle.v10g.IndexProxyOraclev10g" name="UK_CLIENTS_ID_APP" id="AC8044B8-1655-F228-FEA1-C4094DAC34DD">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<schemaObject>B3C44865-166A-3E96-2D25-B46D6E870D74</schemaObject>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+</IndexProxy>
+</indexProxies>
+<primaryKeys>
+<PrimaryKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.PKProxyOraclev10g" name="PK_CLIENTS" id="E7BE9715-9F41-50E8-9526-BDB203BBF26D">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<existingIndex>1F245AFF-3C61-0055-B2AA-3B84B850E087</existingIndex>
+<indexSegment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</indexSegment>
+<indexSort>SORTED</indexSort>
+<usingIndex>BY INDEX NAME</usingIndex>
+</PrimaryKey>
+</primaryKeys>
+<uniqueKeys>
+<UniqueKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.UniqueOraclev10g" name="UK_CLIENTS_ID_APP" id="651C36C0-D185-B4D6-35C4-9B7D91099C94">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<existingIndex>AC8044B8-1655-F228-FEA1-C4094DAC34DD</existingIndex>
+<indexSegment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</indexSegment>
+<indexSort>SORTED</indexSort>
+<usingIndex>BY INDEX NAME</usingIndex>
+</UniqueKey>
+<UniqueKey class="oracle.dbtools.crest.model.design.storage.oracle.v10g.UniqueOraclev10g" name="UQ_CLIENTS_EMAIL" id="DABB23C2-F10A-2BA8-61DB-1666BE20B7C6">
+<createdBy>Administrateur</createdBy>
+<createdTime>2026-11-11 14:20:10 UTC</createdTime>
+<ownerDesignName>modele physique</ownerDesignName>
+<segment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</segment>
+<tableSpace>7345AF34-0AE4-DD76-645E-BFEBF386D6AA</tableSpace>
+<existingIndex>24A884C7-D6C1-6B06-4254-AF727312F208</existingIndex>
+<indexSegment>66AAB9FC-1712-7C6E-DCE8-98E5F76B995D</indexSegment>
+<indexSort>SORTED</indexSort>
+<usingIndex>BY INDEX NAME</usingIndex>
+</UniqueKey>
+</uniqueKeys>
+</TableProxyOraclev11g>
