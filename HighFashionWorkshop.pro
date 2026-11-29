@@ -49,3 +49,6 @@ qtHaveModule(webenginewidgets) {
 SOURCES += commandes/commande.cpp commandes/commandespage.cpp
 HEADERS += commandes/commande.h commandes/commandespage.h commandes/AnimatedBotButton.h
 RESOURCES += commandes/commandes.qrc
+
+SOURCES += commandes/cartecommandes.cpp
+HEADERS += commandes/cartecommandes.h

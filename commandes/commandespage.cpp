@@ -1,4 +1,5 @@
 #include "commandespage.h"
+#include "cartecommandes.h"
 
 #ifdef FASHIONOVA_WEBENGINE
 #include <QWebEnginePage>
@@ -709,7 +710,10 @@ CommandesPage::CommandesPage(QWidget *parent)
     setCentralWidget(root);
 
     setupOrders();
-    connect(searchEdit, &QLineEdit::textChanged, this, &CommandesPage::filtrerTableau);
+    connect(searchEdit, &QLineEdit::textChanged, this, [this] {
+        pageCommandes = 1;
+        filtrerTableau();
+    });
     setupFloatingChatbot();
     setupFloatingActionButtons();
 }
@@ -877,7 +881,7 @@ bool CommandesPage::validateTunisianPhoneNumber(const QString &clean, QString &o
 QWidget* CommandesPage::makeSidebar()
 {
     auto *side = new SidebarWidget;
-    side->setFixedWidth(200);
+    side->setFixedWidth(208);
 
     auto *ol = new QVBoxLayout(side);
     ol->setContentsMargins(0, 175, 0, 15);
@@ -974,6 +978,7 @@ QWidget* CommandesPage::makeHeader()
     auto *banner = new QLabel;
     banner->setFixedHeight(80);
     banner->setScaledContents(true);
+    banner->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     banner->setMinimumWidth(0);
     QPixmap p(":/commandes/images/image_tete.png");
     if (!p.isNull()) banner->setPixmap(p);
@@ -994,7 +999,7 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
 
     formFrame = new QFrame;
     formFrame->setStyleSheet(cardStyle());
-    formFrame->setFixedWidth(380);
+    formFrame->setFixedWidth(396);
 
     auto *leftLayout = new QVBoxLayout(formFrame);
     leftLayout->setContentsMargins(12, 10, 12, 10);
@@ -1247,19 +1252,13 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     iconTable->setStyleSheet("font-size: 14px;");
     auto *titleTable = new QLabel("<b style='font-size: 12px; color: #082849;'>Liste des commandes</b>");
 
-    auto *searchBox = new QLineEdit;
+    auto *searchBox = searchListe = new QLineEdit;
     searchBox->setPlaceholderText("🔍 Rechercher (ID, client, ville)...");
     searchBox->setFixedHeight(24);
     searchBox->setFixedWidth(160);
-    connect(searchBox, &QLineEdit::textChanged, this, [this, searchBox](){
-        for(int r = 0; r < ordersTable->rowCount(); ++r) {
-            bool ok = searchBox->text().isEmpty();
-            for(int c = 1; c <= 5 && !ok; ++c) {
-                if(ordersTable->item(r,c) && ordersTable->item(r,c)->text().contains(searchBox->text(), Qt::CaseInsensitive))
-                    ok = true;
-            }
-            ordersTable->setRowHidden(r, !ok);
-        }
+    connect(searchBox, &QLineEdit::textChanged, this, [this] {
+        pageCommandes = 1;
+        filtrerTableau();
     });
 
     auto *btnPdf = new QPushButton("📄 Exporter PDF");
@@ -1282,7 +1281,7 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     ordersTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     ordersTable->setSelectionMode(QAbstractItemView::SingleSelection);
     ordersTable->verticalHeader()->setVisible(false);
-    ordersTable->setFixedHeight(225);
+    ordersTable->setFixedHeight(232);
 
     ordersTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
     ordersTable->setColumnWidth(0, 26);
@@ -1310,6 +1309,13 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
         pb->setFixedSize(20, 20);
         if(pg == "1") pb->setStyleSheet("QPushButton{background:#082849; color:white; border-radius:3px; font-weight:bold; font-size:9px;}");
         else pb->setStyleSheet("QPushButton{background:#F1F5F9; color:#64748B; border:1px solid #CBD5E1; border-radius:3px; font-size:9px;}");
+        boutonsPages.append(pb);
+        const int index = boutonsPages.size() - 1;
+        connect(pb, &QPushButton::clicked, this, [this, pb, index] {
+            pageCommandes = index == 0 ? pageCommandes - 1
+                : index == 4 ? pageCommandes + 1 : pb->text().toInt();
+            filtrerTableau();
+        });
         pageBar->addWidget(pb);
     }
     rightLayout->addLayout(pageBar);
@@ -1819,27 +1825,47 @@ void CommandesPage::toggleSortOrders()
 void CommandesPage::afficherClients(const QString &codeClient)
 {
     actualiserTableau();
+    searchListe->clear();
     searchEdit->setText(codeClient);
     filtrerTableau();
 }
 
 void CommandesPage::filtrerTableau()
 {
-    const QString recherche = searchEdit->text().trimmed();
+    constexpr int taillePage = 6;
+    const QStringList recherches = {searchEdit->text().trimmed(), searchListe->text().trimmed()};
+    QList<int> lignes;
     for (int ligne = 0; ligne < ordersTable->rowCount(); ++ligne) {
-        bool correspond = recherche.isEmpty();
+        QStringList valeurs;
         for (int colonne : {1, 2, 3, 4, 5, 6, 8}) {
-            const auto *item = ordersTable->item(ligne, colonne);
-            if (item && item->text().contains(recherche, Qt::CaseInsensitive)) {
-                correspond = true;
-                break;
-            }
+            if (const auto *item = ordersTable->item(ligne, colonne))
+                valeurs.append(item->text());
         }
-        const auto *commande = ordersTable->item(ligne, 1);
-        if (commande && commande->data(Qt::UserRole).toString().contains(recherche, Qt::CaseInsensitive))
-            correspond = true;
-        ordersTable->setRowHidden(ligne, !correspond);
+        if (const auto *commande = ordersTable->item(ligne, 1))
+            valeurs.append(commande->data(Qt::UserRole).toString());
+        const QString texte = valeurs.join(" ");
+        if (texte.contains(recherches[0], Qt::CaseInsensitive)
+            && texte.contains(recherches[1], Qt::CaseInsensitive))
+            lignes.append(ligne);
+        ordersTable->setRowHidden(ligne, true);
     }
+    const int maxPage = qMax(1, (int(lignes.size()) + taillePage - 1) / taillePage);
+    pageCommandes = qBound(1, pageCommandes, maxPage);
+    for (int ligne : lignes.mid((pageCommandes - 1) * taillePage, taillePage))
+        ordersTable->setRowHidden(ligne, false);
+
+    const int debut = qBound(1, pageCommandes - 1, qMax(1, maxPage - 2));
+    for (int i = 1; i <= 3; ++i) {
+        auto *bouton = boutonsPages.at(i);
+        const int numero = debut + i - 1;
+        bouton->setText(QString::number(numero));
+        bouton->setEnabled(numero <= maxPage);
+        bouton->setStyleSheet(numero == pageCommandes
+            ? "background:#082849;color:white;border-radius:3px;font-weight:bold;font-size:9px;"
+            : "background:#F1F5F9;color:#64748B;border:1px solid #CBD5E1;border-radius:3px;font-size:9px;");
+    }
+    boutonsPages.first()->setEnabled(pageCommandes > 1);
+    boutonsPages.last()->setEnabled(pageCommandes < maxPage);
 }
 
 void CommandesPage::actualiserTableau()
@@ -1850,10 +1876,6 @@ void CommandesPage::actualiserTableau()
 
 void CommandesPage::rafraichirMarqueursCarte()
 {
-#ifndef FASHIONOVA_WEBENGINE
-    return;
-#else
-    if (!mapView) return;
 
     QJsonArray ordersArray;
 
@@ -1871,9 +1893,14 @@ void CommandesPage::rafraichirMarqueursCarte()
         }
 
         QStringList parts = addr.split(", ");
-        QPair<double, double> coords = {36.8065, 10.1815};
-        if (parts.size() >= 3) {
+        const auto *item = ordersTable->item(r, 1);
+        QPair<double, double> coords;
+        if (item && !item->data(Qt::UserRole + 2).isNull() && !item->data(Qt::UserRole + 3).isNull()) {
+            coords = {item->data(Qt::UserRole + 2).toDouble(), item->data(Qt::UserRole + 3).toDouble()};
+        } else if (parts.size() >= 3) {
             coords = getCoordinatesFromAddress(parts[0], parts[1], parts[2]);
+        } else {
+            continue;
         }
 
         QJsonObject o;
@@ -1888,9 +1915,12 @@ void CommandesPage::rafraichirMarqueursCarte()
         ordersArray.append(o);
     }
 
+#ifdef FASHIONOVA_WEBENGINE
     QJsonDocument doc(ordersArray);
     QString jsonString = QString::fromUtf8(doc.toJson(QJsonDocument::Compact));
     sendMapCommand(QString("if (typeof setAllOrderMarkers === 'function') { setAllOrderMarkers(%1); }").arg(jsonString));
+#else
+    if (carteIntegree) carteIntegree->actualiser(ordersArray);
 #endif
 }
 
@@ -2095,7 +2125,7 @@ void CommandesPage::setupOrders()
                 "       TO_CHAR(c.DATE_COMMANDE, 'DD/MM/YYYY') AS DATE_COMMANDE, "
                 "       NVL(c.STATUT, 'En cours') AS STATUT, "
                 "       NVL(c.MONTANT_TOTAL, 0) AS MONTANT_TOTAL, "
-                 "       c.ARTICLE, c.MODE_PAIEMENT "
+                 "       c.ARTICLE, c.MODE_PAIEMENT, c.LATITUDE, c.LONGITUDE "
                 "FROM COMMANDES c "
                 "LEFT JOIN CLIENTS cl ON c.ID_CLIENT = cl.ID_CLIENT "
                 "ORDER BY c.ID_COMMANDE ASC");
@@ -2127,6 +2157,8 @@ void CommandesPage::setupOrders()
         auto *idItem = new QTableWidgetItem(id);
         idItem->setData(Qt::UserRole, article);
         idItem->setData(Qt::UserRole + 1, q.value(9));
+        idItem->setData(Qt::UserRole + 2, q.value(10));
+        idItem->setData(Qt::UserRole + 3, q.value(11));
 
         QString imgName = "prod_veste.png";
         if (article.contains("Bijou", Qt::CaseInsensitive))        imgName = "prod_bijoux.png";
@@ -2495,6 +2527,7 @@ QWidget* CommandesPage::makeMapPanel()
     loc->setStyleSheet("QPushButton{background:#082849; color:white; border:none; border-radius:4px; padding:2px 10px; font-weight:600; font-size:10.5px;} QPushButton:hover{background:#1B5FA7;}");
     connect(loc, &QPushButton::clicked, this, &CommandesPage::centerMap);
     title->addWidget(loc);
+    title->addSpacing(56);
 
     v->addLayout(title);
 
@@ -2513,7 +2546,8 @@ QWidget* CommandesPage::makeMapPanel()
 
     v->addWidget(mapView, 1);
 #else
-    v->addWidget(new QLabel(tr("La carte s’ouvre dans le navigateur."), f));
+    carteIntegree = new CarteCommandes(f);
+    v->addWidget(carteIntegree, 1);
 #endif
     return f;
 }
@@ -3141,7 +3175,7 @@ void CommandesPage::centerMap()
 #ifdef FASHIONOVA_WEBENGINE
     sendMapCommand("centerWorkshop();");
 #else
-    QDesktopServices::openUrl(QUrl("https://www.openstreetmap.org/#map=14/36.8333/10.2333"));
+    if (carteIntegree) carteIntegree->localiserAtelier();
 #endif
 }
 

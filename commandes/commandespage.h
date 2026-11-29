@@ -25,6 +25,8 @@
 #include "commande.h"
 #include "AnimatedBotButton.h"
 
+class CarteCommandes;
+
 class CommandesPage : public QMainWindow
 {
     Q_OBJECT
@@ -116,6 +118,9 @@ private:
     // Navigation & Table
 
     QLineEdit *searchEdit;
+    QLineEdit *searchListe = nullptr;
+    QList<QPushButton *> boutonsPages;
+    int pageCommandes = 1;
     QTableWidget *ordersTable;
     QFrame *tableContainerFrame;
 
@@ -143,6 +148,8 @@ private:
     // Carte & Statistiques
 #ifdef FASHIONOVA_WEBENGINE
     QWebEngineView *mapView = nullptr;
+#else
+    CarteCommandes *carteIntegree = nullptr;
 #endif
     QLabel *donutLabel;
     QVBoxLayout *legendLayout;
