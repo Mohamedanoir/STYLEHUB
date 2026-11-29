@@ -31,6 +31,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QSqlDatabase>
+#include <QSignalBlocker>
 #include <QPageLayout>
 #include <QPageSize>
 #include <QPdfWriter>
@@ -153,6 +154,19 @@ static void iconeBouton(QAbstractButton *b, const QString &icone, const QColor &
     b->setIconSize(QSize(taille, taille));
 }
 
+void MaquettesPage::rechargerEmployes()
+{
+    const int selection = m_comboEmploye->currentData().toInt();
+    const QSignalBlocker blocage(m_comboEmploye);
+    m_comboEmploye->clear();
+    m_comboEmploye->addItem(tr("— Employé —"), 0);
+    if (QSqlDatabase::database(QSqlDatabase::defaultConnection, false).isOpen()) {
+        for (const auto &employe : Maquette::tousLesEmployes())
+            m_comboEmploye->addItem(employe.second, employe.first);
+    }
+    m_comboEmploye->setCurrentIndex(qMax(0, m_comboEmploye->findData(selection)));
+}
+
 void MaquettesPage::configurerInterface()
 {
     // ---- Raccourcis vers les widgets du .ui
@@ -174,13 +188,7 @@ void MaquettesPage::configurerInterface()
     ui->btnModifier->setEnabled(oracleConnecte);
     ui->btnSupprimer->setEnabled(oracleConnecte);
 
-    // Charger la liste des employés depuis Oracle
-    m_comboEmploye->clear();
-    m_comboEmploye->addItem("— Employé —", 0);
-    if (oracleConnecte) {
-        for (const auto &emp : Maquette::tousLesEmployes())
-            m_comboEmploye->addItem(emp.second, emp.first);
-    }
+    rechargerEmployes();
     m_editLargeur      = ui->editLargeur;
     m_editLongueur     = ui->editLongueur;
     m_editDescription  = ui->editDescription;

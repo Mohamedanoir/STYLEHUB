@@ -52,3 +52,11 @@ RESOURCES += commandes/commandes.qrc
 
 SOURCES += commandes/cartecommandes.cpp
 HEADERS += commandes/cartecommandes.h
+
+QT += pdf
+SOURCES += employes/src/employe.cpp employes/src/employespage.cpp employes/src/logindialog.cpp \
+           articles/article.cpp articles/articlespage.cpp articles/articleswidgets.cpp articles/modulepage.cpp
+HEADERS += employes/src/employe.h employes/src/employespage.h employes/src/logindialog.h \
+           articles/article.h articles/articlespage.h articles/articleswidgets.h articles/modulepage.h
+FORMS += employes/src/logindialog.ui articles/articlespage.ui
+RESOURCES += employes/employes.qrc articles/articles.qrc

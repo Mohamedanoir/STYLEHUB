@@ -1897,6 +1897,13 @@ void CommandesPage::toggleSortOrders()
 
 void CommandesPage::afficherClients(const QString &codeClient)
 {
+    QSqlQuery articles("SELECT NOM_ARTICLE FROM ARTICLES ORDER BY NOM_ARTICLE");
+    while (articles.next()) {
+        const QString nom = articles.value(0).toString().trimmed();
+        if (!nom.isEmpty() && formArticleCombo->findText(nom) < 0)
+            formArticleCombo->addItem(nom);
+    }
+    articles.finish();
     definirChoixSuppression(false);
     actualiserTableau();
     searchListe->clear();

@@ -3,6 +3,9 @@
 #include "statswidgets.h"
 #include "maquettes/maquettespage.h"
 #include "commandes/commandespage.h"
+#include "employes/src/employespage.h"
+#include "articles/articlespage.h"
+#include "articles/modulepage.h"
 
 #include <QColor>
 #include <QDate>
@@ -327,17 +330,32 @@ MainWindow::MainWindow(QWidget *parent)
     auto *vueCommandes = new CommandesPage(modules);
     modules->addWidget(maquettes);
     modules->addWidget(vueCommandes);
+    vueEmployes = new EmployesPage(modules);
+    auto *vueArticles = new ArticlesPage(modules);
+    modules->addWidget(vueEmployes);
+    modules->addWidget(vueArticles);
+    auto *machinesLayout = new QVBoxLayout(ui->pageMachines);
+    machinesLayout->addWidget(new ModulePage("MACHINES", tr("Machines"), ui->pageMachines));
 
-    const auto naviguer = [this, navs, vueCommandes](int index, const QString &codeClient = {}) {
+    const auto naviguer = [this, navs, vueCommandes, vueArticles, maquettes](int index, const QString &codeClient = {}) {
         navs.at(index)->setChecked(true);
         if (ui->stackPages->widget(index) == ui->pageCommandes)
             vueCommandes->afficherClients(codeClient);
+        else if (ui->stackPages->widget(index) == ui->pageEmployes)
+            vueEmployes->actualiser();
+        else if (ui->stackPages->widget(index) == ui->pageMaquettes)
+            maquettes->rechargerEmployes();
+        else if (ui->stackPages->widget(index) == ui->pageArticles)
+            vueArticles->actualiser();
         ui->stackPages->setCurrentIndex(index);
     };
     for (int i = 0; i < navs.size(); ++i)
         connect(navs[i], &QPushButton::clicked, this, [naviguer, i] { naviguer(i); });
     connect(maquettes, &MaquettesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
     connect(vueCommandes, &CommandesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
+    connect(vueEmployes, &EmployesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
+    connect(vueArticles, &ArticlesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
+    connect(vueEmployes, &EmployesPage::deconnexionDemandee, this, &MainWindow::deconnexionDemandee);
     connect(ui->btnVoirCommandes, &QPushButton::clicked, this,
             [this, naviguer] { naviguer(ui->stackPages->indexOf(ui->pageCommandes), selectedId()); });
     connect(vueCommandes, &CommandesPage::commandesModifiees, this, [this] {
@@ -346,7 +364,7 @@ MainWindow::MainWindow(QWidget *parent)
         updateStats();
     });
     connect(ui->stackPages, &QStackedWidget::currentChanged, this,
-            [this, modules, vueClients, maquettes, vueCommandes, titreClients](int index) {
+            [this, modules, vueClients, maquettes, vueCommandes, vueArticles, titreClients](int index) {
         const auto *page = ui->stackPages->widget(index);
         if (page == ui->pageMaquettes) {
             modules->setCurrentWidget(maquettes);
@@ -354,6 +372,12 @@ MainWindow::MainWindow(QWidget *parent)
         } else if (page == ui->pageCommandes) {
             modules->setCurrentWidget(vueCommandes);
             setWindowTitle(vueCommandes->windowTitle());
+        } else if (page == ui->pageEmployes) {
+            modules->setCurrentWidget(vueEmployes);
+            setWindowTitle(vueEmployes->windowTitle());
+        } else if (page == ui->pageArticles) {
+            modules->setCurrentWidget(vueArticles);
+            setWindowTitle(vueArticles->windowTitle());
         } else {
             modules->setCurrentWidget(vueClients);
             setWindowTitle(titreClients);
@@ -364,6 +388,11 @@ MainWindow::MainWindow(QWidget *parent)
 
     const auto premiersClients = sortedFiltered();
     refreshTable(premiersClients.isEmpty() ? QString() : premiersClients.first().id);
+}
+
+void MainWindow::definirSession(const Employe &employe)
+{
+    vueEmployes->definirSession(employe);
 }
 
 MainWindow::~MainWindow()

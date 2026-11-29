@@ -37,6 +37,8 @@ public:
     explicit MaquettesPage(QWidget *parent = nullptr);
     ~MaquettesPage();
 
+    void rechargerEmployes();
+
 signals:
     void navigationRequested(int index);
 

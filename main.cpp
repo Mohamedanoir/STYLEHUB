@@ -1,12 +1,16 @@
 #include "connection.h"
 #include "mainwindow.h"
+#include "employes/src/logindialog.h"
 
 #include <QApplication>
+#include <QDir>
+#include <QEventLoop>
+#include <QFontDatabase>
+#include <QMessageBox>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
-#include <QStatusBar>
 
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
@@ -56,9 +60,44 @@ int main(int argc, char *argv[])
     const bool connected = !username.isEmpty() && !password.isEmpty()
         && Connection::createInstance().createConnect(username, password);
 
-    MainWindow w;
-    if (!connected)
-        w.statusBar()->showMessage(QStringLiteral("Mode aperçu : Oracle déconnecté."));
-    w.showMaximized();
-    return app.exec();
+    if (!connected) {
+        QMessageBox::critical(nullptr, QObject::tr("Oracle indisponible"),
+                              QObject::tr("La connexion Oracle est requise pour le login employé."));
+        return 1;
+    }
+
+    const QDir polices(":/employes/fonts");
+    for (const auto &fichier : polices.entryList({"*.ttf"}, QDir::Files))
+        QFontDatabase::addApplicationFont(polices.filePath(fichier));
+
+    app.setQuitOnLastWindowClosed(false);
+    bool seReconnecter;
+    do {
+        seReconnecter = false;
+        LoginDialog login;
+        if (login.exec() != QDialog::Accepted) return 0;
+
+        const Employe employe = login.employeConnecte();
+        QString erreur;
+        if (!Employe::changerPresence(employe.id, true, &erreur)) {
+            QMessageBox::critical(nullptr, QObject::tr("Présence"), erreur);
+            return 1;
+        }
+
+        {
+            MainWindow fenetre;
+            fenetre.definirSession(employe);
+            QEventLoop session;
+            QObject::connect(&app, &QApplication::lastWindowClosed, &session, &QEventLoop::quit);
+            QObject::connect(&fenetre, &MainWindow::deconnexionDemandee, &session, [&] {
+                seReconnecter = true;
+                fenetre.close();
+            });
+            fenetre.showMaximized();
+            session.exec();
+        }
+        if (!Employe::changerPresence(employe.id, false, &erreur))
+            QMessageBox::warning(nullptr, QObject::tr("Présence"), erreur);
+    } while (seReconnecter);
+    return 0;
 }

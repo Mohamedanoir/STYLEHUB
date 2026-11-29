@@ -30,3 +30,11 @@ Le code client utilise l'identifiant CL-xxx de la fiche Clients.
 La carte est integree dans Commandes. Sans Qt WebEngine, l'itineraire routier
 s'ouvre dans le navigateur.
 Les questions generales de StyleBot utilisent FASHIONOVA_GROQ_API_KEY si defini.
+
+Modules Employes et Articles
+----------------------------
+Executer migration_employes.sql dans le schema Oracle commun avant le premier
+lancement. La connexion Oracle utilise le DSN et la configuration decrits plus
+haut. Le premier ecran demande ensuite l'ID d'un employe, son mot de passe et
+son poste. Le module Articles utilise les tables ARTICLES, MAQUETTES et MACHINES
+du schema commun.

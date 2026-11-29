@@ -13,6 +13,8 @@ QT_BEGIN_NAMESPACE
 namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
+class Employe;
+class EmployesPage;
 class DonutCard;
 class EvolutionCard;
 class TopCard;
@@ -29,6 +31,10 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+    void definirSession(const Employe &employe);
+
+signals:
+    void deconnexionDemandee();
 
 protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
@@ -61,6 +67,7 @@ private:
     void refreshHistorique();
 
     Ui::MainWindow *ui;
+    EmployesPage *vueEmployes = nullptr;
     QPixmap bannerPix;
     DonutCard *statDonut = nullptr;
     EvolutionCard *statEvolution = nullptr;
