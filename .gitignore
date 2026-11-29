@@ -11,3 +11,4 @@ build/
 *.obj
 *.o
 *.dllapi_key.txt
+api_key.txt
