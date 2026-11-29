@@ -2978,37 +2978,37 @@ Ce module est géré par un autre membre de l'équipe.</string>
   <customwidget>
    <class>Banniere</class>
    <extends>QWidget</extends>
-   <header>widgets.h</header>
+   <header>maquettes/widgets.h</header>
    <container>0</container>
   </customwidget>
   <customwidget>
    <class>ApercuMaquette</class>
    <extends>QWidget</extends>
-   <header>widgets.h</header>
+   <header>maquettes/widgets.h</header>
    <container>0</container>
   </customwidget>
   <customwidget>
    <class>Miniature</class>
    <extends>QLabel</extends>
-   <header>widgets.h</header>
+   <header>maquettes/widgets.h</header>
    <container>0</container>
   </customwidget>
   <customwidget>
    <class>DonutChart</class>
    <extends>QWidget</extends>
-   <header>statwidgets.h</header>
+   <header>maquettes/statwidgets.h</header>
    <container>0</container>
   </customwidget>
   <customwidget>
    <class>LineChart</class>
    <extends>QWidget</extends>
-   <header>statwidgets.h</header>
+   <header>maquettes/statwidgets.h</header>
    <container>0</container>
   </customwidget>
   <customwidget>
    <class>BarChart</class>
    <extends>QWidget</extends>
-   <header>statwidgets.h</header>
+   <header>maquettes/statwidgets.h</header>
    <container>0</container>
   </customwidget>
  </customwidgets>

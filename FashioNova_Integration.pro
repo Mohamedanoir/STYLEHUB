@@ -1,35 +1,57 @@
-QT += core gui widgets sql
+QT += core gui widgets sql multimedia network printsupport
 
 CONFIG += c++17
 TEMPLATE = app
 TARGET = FashioNova_Integration
 
-SOURCES += \
-    main.cpp \
-    connexion.cpp \
-    maquette.cpp \
-    mainwindow.cpp \
-    statwidgets.cpp \
-    icones.cpp \
-    widgets.cpp \
-    modulepage.cpp \
-    employe.cpp \
-    employepage.cpp \
-    logindialog.cpp
+# Source en UTF-8 (accents) pour MSVC.
+msvc: QMAKE_CXXFLAGS += /utf-8
 
-HEADERS += \
-    connexion.h \
-    maquette.h \
-    mainwindow.h \
-    statwidgets.h \
-    icones.h \
-    widgets.h \
-    modulepage.h \
-    employe.h \
-    employepage.h \
-    logindialog.h
+SOURCES += main.cpp \
+           connection.cpp \
+           client.cpp \
+           mainwindow.cpp \
+           statswidgets.cpp
 
+HEADERS += mainwindow.h \
+           connection.h \
+           client.h \
+           statswidgets.h
+
+FORMS += mainwindow.ui
 RESOURCES += resources.qrc
 
-FORMS += \
-    mainwindow.ui
+INCLUDEPATH += $$PWD/maquettes
+
+SOURCES += maquettes/maquettespage.cpp \
+           maquettes/maquette.cpp \
+           maquettes/widgets.cpp \
+           maquettes/statwidgets.cpp \
+           maquettes/icones.cpp
+
+HEADERS += maquettes/maquettespage.h \
+           maquettes/maquette.h \
+           maquettes/widgets.h \
+           maquettes/statwidgets.h \
+           maquettes/icones.h
+
+FORMS += maquettes/maquettespage.ui
+RESOURCES += maquettes/maquettes.qrc
+
+SOURCES += commandes/commande.cpp \
+           commandes/commandespage.cpp \
+           commandes/cartecommandes.cpp
+
+HEADERS += commandes/commande.h \
+           commandes/commandespage.h \
+           commandes/cartecommandes.h \
+           commandes/AnimatedBotButton.h
+
+RESOURCES += commandes/commandes.qrc
+
+win32: LIBS += -lcrypt32
+
+qtHaveModule(webenginewidgets) {
+    QT += webenginewidgets
+    DEFINES += FASHIONOVA_WEBENGINE
+}
