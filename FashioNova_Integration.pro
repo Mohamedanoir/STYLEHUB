@@ -49,6 +49,21 @@ HEADERS += commandes/commande.h \
 
 RESOURCES += commandes/commandes.qrc
 
+INCLUDEPATH += $$PWD/Fashionova_Articles_Integrated
+
+SOURCES += Fashionova_Articles_Integrated/articlesmodulewindow.cpp \
+           Fashionova_Articles_Integrated/article.cpp \
+           Fashionova_Articles_Integrated/articlewidgets.cpp \
+           Fashionova_Articles_Integrated/modulepage.cpp
+
+HEADERS += Fashionova_Articles_Integrated/articlesmodulewindow.h \
+           Fashionova_Articles_Integrated/article.h \
+           Fashionova_Articles_Integrated/articlewidgets.h \
+           Fashionova_Articles_Integrated/modulepage.h
+
+FORMS += Fashionova_Articles_Integrated/articlesmodulewindow.ui
+RESOURCES += Fashionova_Articles_Integrated/articlesresources.qrc
+
 win32: LIBS += -lcrypt32
 
 qtHaveModule(webenginewidgets) {
