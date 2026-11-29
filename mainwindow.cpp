@@ -2,6 +2,7 @@
 #include "ui_mainwindow.h"
 #include "statswidgets.h"
 #include "maquettes/maquettespage.h"
+#include "commandes/commandespage.h"
 
 #include <QColor>
 #include <QDate>
@@ -111,10 +112,14 @@ QVector<Commande> lireCommandesClients()
     const QString colonnes = "SELECT o.ID_COMMANDE, c.ID_APP, "
         "TO_CHAR(o.DATE_COMMANDE, 'DD/MM/YYYY'), o.STATUT, o.MONTANT_TOTAL, ";
     const QString clients = " FROM COMMANDES o JOIN CLIENTS c ON c.ID_CLIENT = o.ID_CLIENT ";
-    if (!query.exec(colonnes + "a.NOM_ARTICLE" + clients
+    if (!query.exec(colonnes + "COALESCE(a.NOM_ARTICLE, o.ARTICLE)" + clients
                     + "LEFT JOIN CONTENIR l ON l.ID_COMMANDE = o.ID_COMMANDE "
                       "LEFT JOIN ARTICLES a ON a.ID_ARTICLE = l.ID_ARTICLE "
                       "ORDER BY o.ID_COMMANDE, a.ID_ARTICLE")
+        && !query.exec(colonnes + "a.NOM_ARTICLE" + clients
+                       + "LEFT JOIN CONTENIR l ON l.ID_COMMANDE = o.ID_COMMANDE "
+                         "LEFT JOIN ARTICLES a ON a.ID_ARTICLE = l.ID_ARTICLE "
+                         "ORDER BY o.ID_COMMANDE, a.ID_ARTICLE")
         && !query.exec(colonnes + "NULL" + clients + "ORDER BY o.ID_COMMANDE")) {
         qWarning() << "Lecture de l'historique Clients :" << query.lastError().text();
         return {};
@@ -179,34 +184,6 @@ MainWindow::MainWindow(QWidget *parent)
     }
     connect(ui->comboStatutCmd, qOverload<int>(&QComboBox::currentIndexChanged),
             this, [this](int) { refreshHistorique(); });
-    auto *commandesLayout = new QVBoxLayout(ui->pageCommandes);
-    auto *titreCommandes = new QLabel(ui->pageCommandes);
-    auto *tableCommandes = new QTableWidget(0, 5, ui->pageCommandes);
-    tableCommandes->setObjectName(QStringLiteral("tableCommandesDetail"));
-    tableCommandes->setHorizontalHeaderLabels(
-        {tr("N° commande"), tr("Date"), tr("Désignation"), tr("Montant"), tr("Statut")});
-    tableCommandes->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tableCommandes->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tableCommandes->verticalHeader()->hide();
-    tableCommandes->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    tableCommandes->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    commandesLayout->addWidget(titreCommandes);
-    commandesLayout->addWidget(tableCommandes);
-
-    const auto afficherCommandes = [this, titreCommandes, tableCommandes](const QString &id) {
-        titreCommandes->setText(id.isEmpty() ? tr("Commandes") : tr("Commandes du client %1").arg(id));
-        tableCommandes->setRowCount(0);
-        for (const auto &commande : commandes) {
-            if (!id.isEmpty() && commande.clientId != id) continue;
-            ajouterLigneCommande(tableCommandes, commande);
-        }
-    };
-    connect(ui->btnVoirCommandes, &QPushButton::clicked, this, [this, afficherCommandes] {
-        afficherCommandes(selectedId());
-        ui->stackPages->setCurrentWidget(ui->pageCommandes);
-        ui->btnNavCommandes->setChecked(true);
-    });
-
     // --- fenêtre adaptée à la taille de l'écran (évite de dépasser l'écran)
     if (QScreen *scr = QGuiApplication::primaryScreen()) {
         const QRect avail = scr->availableGeometry();
@@ -337,13 +314,6 @@ MainWindow::MainWindow(QWidget *parent)
         ui->btnNavClients, ui->btnNavEmployes, ui->btnNavCommandes,
         ui->btnNavMaquettes, ui->btnNavMachines, ui->btnNavArticles
     };
-    for (int i = 0; i < navs.size(); ++i) {
-        connect(navs[i], &QPushButton::clicked, this, [this, i, afficherCommandes] {
-            if (ui->stackPages->widget(i) == ui->pageCommandes) afficherCommandes({});
-            ui->stackPages->setCurrentIndex(i);
-        });
-    }
-    // Chaque module garde sa navigation et son en-tête dans sa propre vue.
     const QString titreClients = windowTitle();
     auto *vueClients = takeCentralWidget();
     vueClients->setStyleSheet(styleSheet());
@@ -354,17 +324,40 @@ MainWindow::MainWindow(QWidget *parent)
     modules->addWidget(vueClients);
 
     auto *maquettes = new MaquettesPage(modules);
+    auto *vueCommandes = new CommandesPage(modules);
     modules->addWidget(maquettes);
-    connect(maquettes, &MaquettesPage::navigationRequested, this, [this, navs, afficherCommandes](int index) {
-        if (ui->stackPages->widget(index) == ui->pageCommandes) afficherCommandes({});
+    modules->addWidget(vueCommandes);
+
+    const auto naviguer = [this, navs, vueCommandes](int index, const QString &codeClient = {}) {
         navs.at(index)->setChecked(true);
+        if (ui->stackPages->widget(index) == ui->pageCommandes)
+            vueCommandes->afficherClients(codeClient);
         ui->stackPages->setCurrentIndex(index);
+    };
+    for (int i = 0; i < navs.size(); ++i)
+        connect(navs[i], &QPushButton::clicked, this, [naviguer, i] { naviguer(i); });
+    connect(maquettes, &MaquettesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
+    connect(vueCommandes, &CommandesPage::navigationRequested, this, [naviguer](int i) { naviguer(i); });
+    connect(ui->btnVoirCommandes, &QPushButton::clicked, this,
+            [this, naviguer] { naviguer(ui->stackPages->indexOf(ui->pageCommandes), selectedId()); });
+    connect(vueCommandes, &CommandesPage::commandesModifiees, this, [this] {
+        commandes = lireCommandesClients();
+        refreshHistorique();
+        updateStats();
     });
     connect(ui->stackPages, &QStackedWidget::currentChanged, this,
-            [this, modules, vueClients, maquettes, titreClients](int index) {
-        const bool afficherMaquettes = ui->stackPages->widget(index) == ui->pageMaquettes;
-        modules->setCurrentWidget(afficherMaquettes ? static_cast<QWidget *>(maquettes) : vueClients);
-        setWindowTitle(afficherMaquettes ? maquettes->windowTitle() : titreClients);
+            [this, modules, vueClients, maquettes, vueCommandes, titreClients](int index) {
+        const auto *page = ui->stackPages->widget(index);
+        if (page == ui->pageMaquettes) {
+            modules->setCurrentWidget(maquettes);
+            setWindowTitle(maquettes->windowTitle());
+        } else if (page == ui->pageCommandes) {
+            modules->setCurrentWidget(vueCommandes);
+            setWindowTitle(vueCommandes->windowTitle());
+        } else {
+            modules->setCurrentWidget(vueClients);
+            setWindowTitle(titreClients);
+        }
     });
     ui->btnNavClients->setChecked(true);
     ui->stackPages->setCurrentWidget(ui->pageClients);

@@ -22,3 +22,10 @@ Pour utiliser Oracle, definir FASHIONOVA_DB_USER et FASHIONOVA_DB_PASSWORD
 dans l'environnement d'execution du projet dans Qt Creator.
 Sous Windows, la copie configuree peut aussi charger les identifiants
 locaux proteges par DPAPI, en l'absence de ces deux variables.
+
+Module Commandes
+----------------
+Executer migration_commandes.sql dans le meme schema Oracle.
+Le code client utilise l'identifiant CL-xxx de la fiche Clients.
+Qt WebEngine permet la carte integree. Sinon la carte s'ouvre dans le navigateur.
+Les questions generales de StyleBot utilisent FASHIONOVA_GROQ_API_KEY si defini.

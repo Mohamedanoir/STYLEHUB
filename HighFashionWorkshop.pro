@@ -40,3 +40,12 @@ FORMS += maquettes/maquettespage.ui
 RESOURCES += maquettes/maquettes.qrc
 
 win32: LIBS += -lcrypt32
+
+QT += network printsupport
+qtHaveModule(webenginewidgets) {
+    QT += webenginewidgets
+    DEFINES += FASHIONOVA_WEBENGINE
+}
+SOURCES += commandes/commande.cpp commandes/commandespage.cpp
+HEADERS += commandes/commande.h commandes/commandespage.h commandes/AnimatedBotButton.h
+RESOURCES += commandes/commandes.qrc
