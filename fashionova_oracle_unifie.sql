@@ -1,59 +1,43 @@
 -- =====================================================================
---  FashioNova - Script Oracle unifie (11g / 12c / 18c / 21c)
---  Schema : fashionova_user
---  A executer avec F5 (Executer le script) dans SQL Developer.
---
---  Statut des modules
---    COMMANDES, CONTENIR, MAQUETTES : confirmes (non modifies)
---    CLIENTS                        : module reel (remplace le squelette)
---    EMPLOYES, MACHINES, ARTICLES   : squelettes PROVISOIRES (a remplacer
---                                     par les vrais modules de l'equipe)
---
---  Ordre de creation (parents avant enfants) :
---    EMPLOYES, CLIENTS, MACHINES -> MAQUETTES, ARTICLES, COMMANDES -> CONTENIR
+-- FashioNova - Schema Oracle unifie (11g / 12c / 18c / 21c)
+-- Schema cible : FASHIONOVA_USER
+-- A executer une seule fois sur un schema vide avec SQL Developer (F5).
+-- Modules confirmes COMMANDES, CONTENIR et MAQUETTES conserves tels quels.
+-- Modules Articles et Machines ajoutes; EMPLOYES et CLIENTS complets.
 -- =====================================================================
 SET DEFINE OFF;
 
--- ---------------------------------------------------------------------
---  (OPTIONNEL) Remise a zero : decommenter UNIQUEMENT sur un schema de
---  test. Ordre inverse des cles etrangeres. Les erreurs ORA-00942 sont
---  sans gravite si les tables n'existent pas encore.
--- ---------------------------------------------------------------------
--- DROP TABLE CONTENIR   CASCADE CONSTRAINTS PURGE;
--- DROP TABLE COMMANDES  CASCADE CONSTRAINTS PURGE;
--- DROP TABLE ARTICLES   CASCADE CONSTRAINTS PURGE;
--- DROP TABLE MAQUETTES  CASCADE CONSTRAINTS PURGE;
--- DROP TABLE MACHINES   CASCADE CONSTRAINTS PURGE;
--- DROP TABLE CLIENTS    CASCADE CONSTRAINTS PURGE;
--- DROP TABLE EMPLOYES   CASCADE CONSTRAINTS PURGE;
--- DROP SEQUENCE FASHIONOVA_CLIENT_SEQ;
+-- Ordre de creation : EMPLOYES/CLIENTS/MACHINES -> MAQUETTES/ARTICLES
+-- -> COMMANDES -> CONTENIR.
 
--- =====================================================================
---  1) EMPLOYES  (squelette temporaire - sert aux cles etrangeres)
--- =====================================================================
+-- 1. EMPLOYES : ID 1 est conserve pour la FK de MAQUETTES.
 CREATE TABLE EMPLOYES (
-    ID_EMPLOYE      NUMBER          NOT NULL,
-    NOM_EMPLOYE     VARCHAR2(50)    NOT NULL,
-    PRENOM_EMPLOYE  VARCHAR2(50)    NOT NULL,
-    POSTE           VARCHAR2(50),
-    SALAIRE         NUMBER(10,3),
-    MOT_DE_PASSE    VARCHAR2(100)   NOT NULL,
-    CONSTRAINT PK_EMPLOYES PRIMARY KEY (ID_EMPLOYE)
+    ID_EMPLOYE                  NUMBER          NOT NULL,
+    NOM_EMPLOYE                 VARCHAR2(50)    NOT NULL,
+    PRENOM_EMPLOYE              VARCHAR2(50)    NOT NULL,
+    POSTE                       VARCHAR2(50),
+    SALAIRE                     NUMBER(10,3)
+                                CONSTRAINT CK_EMP_SALAIRE CHECK (SALAIRE >= 0),
+    MOT_DE_PASSE                VARCHAR2(100)   NOT NULL,
+    ETAT_PRESENCE               VARCHAR2(10)    DEFAULT 'ABSENT' NOT NULL,
+    NB_TELECHARGEMENTS_CONTRAT  NUMBER(1)       DEFAULT 0 NOT NULL,
+    CONSTRAINT PK_EMPLOYES PRIMARY KEY (ID_EMPLOYE),
+    CONSTRAINT CK_EMP_PRESENCE
+        CHECK (ETAT_PRESENCE IN ('PRESENT', 'ABSENT')),
+    CONSTRAINT CK_EMP_CONTRAT_DL
+        CHECK (NB_TELECHARGEMENTS_CONTRAT BETWEEN 0 AND 3)
 );
 
-INSERT INTO EMPLOYES (ID_EMPLOYE, NOM_EMPLOYE, PRENOM_EMPLOYE, POSTE, SALAIRE, MOT_DE_PASSE)
-VALUES (1, 'Admin', 'Systeme', 'Administrateur', 0, 'admin123');
+CREATE SEQUENCE SEQ_EMPLOYES START WITH 2 INCREMENT BY 1 NOCACHE;
 
--- =====================================================================
---  2) CLIENTS  (MODULE REEL - remplace le squelette)
---     PK : ID_CLIENT VARCHAR2(20)  (reference par COMMANDES.ID_CLIENT)
---     ID_APP = identifiant affiche et utilise par l'application Qt
---              (format CL-001 ; WHERE ID_APP = ? dans client.cpp)
--- =====================================================================
-CREATE SEQUENCE FASHIONOVA_CLIENT_SEQ
-    START WITH 1000
-    INCREMENT BY 1
-    NOCACHE;
+INSERT INTO EMPLOYES
+    (ID_EMPLOYE, NOM_EMPLOYE, PRENOM_EMPLOYE, POSTE, SALAIRE, MOT_DE_PASSE, ETAT_PRESENCE)
+VALUES
+    (1, 'Admin', 'Systeme', 'Administrateur', 0, 'admin123', 'ABSENT');
+
+-- 2. CLIENTS : PK VARCHAR2(20), conservee pour COMMANDES.ID_CLIENT.
+CREATE SEQUENCE FASHIONOVA_CLIENT_SEQ START WITH 1000 INCREMENT BY 1 NOCACHE;
+CREATE SEQUENCE SEQ_CLIENTS START WITH 9 INCREMENT BY 1 NOCACHE;
 
 CREATE TABLE CLIENTS (
     ID_CLIENT          VARCHAR2(20)   NOT NULL,
@@ -72,10 +56,6 @@ CREATE TABLE CLIENTS (
     CONSTRAINT CK_CLIENTS_TYPE     CHECK (TYPE_CLIENT IN ('Standard', 'VIP', 'Premium'))
 );
 
--- Securite : si ID_CLIENT / ID_APP ne sont pas fournis a l'insertion.
--- (client.cpp fournit ID_APP et laisse FASHIONOVA_CLIENT_SEQ.NEXTVAL
---  alimenter ID_CLIENT ; la sequence demarre a 1000 pour ne jamais
---  entrer en collision avec les identifiants CL-001 a CL-999.)
 CREATE OR REPLACE TRIGGER TRG_CLIENTS_APP_ID
 BEFORE INSERT ON CLIENTS
 FOR EACH ROW
@@ -93,35 +73,24 @@ BEGIN
 END;
 /
 
--- Valeurs initiales imposees (CL-002 a CL-005) + jeu de test
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-001', 'CL-001', 'Ben Salah', 'Amine', '+216 20 123 456', 'amine.bensalah@mail.tn',
-        '12 Rue de la Liberte, Tunis 1000', 'Standard', TO_DATE('05/01/2026','DD/MM/YYYY'), 'Client fidele');
+VALUES ('CL-001', 'CL-001', 'Ben Salah', 'Amine', '+216 20 123 456', 'amine.bensalah@mail.tn', '12 Rue de la Liberte, Tunis 1000', 'Standard', TO_DATE('05/01/2026','DD/MM/YYYY'), 'Client fidele');
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-002', 'CL-002', 'Trabelsi', 'Salma', '+216 22 234 567', 'salma.trabelsi@mail.tn',
-        '8 Avenue Habib Bourguiba, Sousse', 'VIP', TO_DATE('12/01/2026','DD/MM/YYYY'), 'Commandes en gros');
+VALUES ('CL-002', 'CL-002', 'Trabelsi', 'Salma', '+216 22 234 567', 'salma.trabelsi@mail.tn', '8 Avenue Habib Bourguiba, Sousse', 'VIP', TO_DATE('12/01/2026','DD/MM/YYYY'), 'Commandes en gros');
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-003', 'CL-003', 'Jebali', 'Karim', '+216 25 345 678', 'karim.jebali@mail.tn',
-        '25 Rue Ibn Khaldoun, Sfax 3000', 'Premium', TO_DATE('20/01/2026','DD/MM/YYYY'), 'Prefere la livraison express');
+VALUES ('CL-003', 'CL-003', 'Jebali', 'Karim', '+216 25 345 678', 'karim.jebali@mail.tn', '25 Rue Ibn Khaldoun, Sfax 3000', 'Premium', TO_DATE('20/01/2026','DD/MM/YYYY'), 'Prefere la livraison express');
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-004', 'CL-004', 'Mansouri', 'Ines', '+216 27 456 789', 'ines.mansouri@mail.tn',
-        '3 Rue de Marseille, Bizerte 7000', 'Standard', TO_DATE('02/02/2026','DD/MM/YYYY'), NULL);
+VALUES ('CL-004', 'CL-004', 'Mansouri', 'Ines', '+216 27 456 789', 'ines.mansouri@mail.tn', '3 Rue de Marseille, Bizerte 7000', 'Standard', TO_DATE('02/02/2026','DD/MM/YYYY'), NULL);
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-005', 'CL-005', 'Gharbi', 'Mehdi', '+216 29 567 890', 'mehdi.gharbi@mail.tn',
-        '17 Avenue de Carthage, Tunis 1001', 'VIP', TO_DATE('14/02/2026','DD/MM/YYYY'), 'Boutique partenaire');
+VALUES ('CL-005', 'CL-005', 'Gharbi', 'Mehdi', '+216 29 567 890', 'mehdi.gharbi@mail.tn', '17 Avenue de Carthage, Tunis 1001', 'VIP', TO_DATE('14/02/2026','DD/MM/YYYY'), 'Boutique partenaire');
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-006', 'CL-006', 'Chaabane', 'Yasmine', '+216 50 678 901', 'yasmine.chaabane@mail.tn',
-        '45 Rue du Lac Leman, Tunis 1053', 'Premium', TO_DATE('01/03/2026','DD/MM/YYYY'), 'Retouches frequentes');
+VALUES ('CL-006', 'CL-006', 'Chaabane', 'Yasmine', '+216 50 678 901', 'yasmine.chaabane@mail.tn', '45 Rue du Lac Leman, Tunis 1053', 'Premium', TO_DATE('01/03/2026','DD/MM/YYYY'), 'Retouches frequentes');
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-007', 'CL-007', 'Hamdi', 'Walid', '+216 52 789 012', 'walid.hamdi@mail.tn',
-        '9 Rue de Palestine, Nabeul 8000', 'Standard', TO_DATE('18/03/2026','DD/MM/YYYY'), NULL);
+VALUES ('CL-007', 'CL-007', 'Hamdi', 'Walid', '+216 52 789 012', 'walid.hamdi@mail.tn', '9 Rue de Palestine, Nabeul 8000', 'Standard', TO_DATE('18/03/2026','DD/MM/YYYY'), NULL);
 INSERT INTO CLIENTS (ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TELEPHONE, EMAIL, ADRESSE, TYPE_CLIENT, DATE_INSCRIPTION, REMARQUES)
-VALUES ('CL-008', 'CL-008', 'Ayari', 'Rania', '+216 54 890 123', 'rania.ayari@mail.tn',
-        '30 Avenue Taieb Mhiri, Monastir 5000', 'VIP', TO_DATE('25/03/2026','DD/MM/YYYY'), 'Contact par e-mail uniquement');
+VALUES ('CL-008', 'CL-008', 'Ayari', 'Rania', '+216 54 890 123', 'rania.ayari@mail.tn', '30 Avenue Taieb Mhiri, Monastir 5000', 'VIP', TO_DATE('25/03/2026','DD/MM/YYYY'), 'Contact par e-mail uniquement');
 
--- =====================================================================
---  3) MACHINES  (squelette PROVISOIRE - requis par ARTICLES)
--- =====================================================================
+-- 3. MACHINES : table parente requise par ARTICLES.
 CREATE TABLE MACHINES (
     ID_MACHINE                  NUMBER         NOT NULL,
     NOM_MACHINE                 VARCHAR2(50)   NOT NULL,
@@ -133,13 +102,11 @@ CREATE TABLE MACHINES (
     HEURES_ARRET                NUMBER         DEFAULT 0,
     CONSTRAINT PK_MACHINES PRIMARY KEY (ID_MACHINE)
 );
-
+CREATE SEQUENCE SEQ_MACHINES START WITH 2 INCREMENT BY 1 NOCACHE;
 INSERT INTO MACHINES (ID_MACHINE, NOM_MACHINE, TYPE_MACHINE, ETAT)
 VALUES (1, 'Machine temporaire', 'Couture', 'Disponible');
 
--- =====================================================================
---  4) MAQUETTES  (CONFIRME)
--- =====================================================================
+-- 4. MAQUETTES : module confirme, structure conservee.
 CREATE TABLE MAQUETTES (
     ID_MAQUETTE      NUMBER         NOT NULL,
     NOM_MAQUETTE     VARCHAR2(50)   NOT NULL,
@@ -155,10 +122,11 @@ CREATE TABLE MAQUETTES (
     CONSTRAINT PK_MAQUETTES PRIMARY KEY (ID_MAQUETTE),
     CONSTRAINT FK_MAQ_EMPLOYE FOREIGN KEY (ID_EMPLOYE) REFERENCES EMPLOYES (ID_EMPLOYE)
 );
+CREATE SEQUENCE SEQ_MAQUETTES START WITH 2 INCREMENT BY 1 NOCACHE;
+INSERT INTO MAQUETTES (ID_MAQUETTE, NOM_MAQUETTE, TYPE_MAQUETTE, STATUT, ID_EMPLOYE)
+VALUES (1, 'Modele de depart', 'Modele', 'Brouillon', 1);
 
--- =====================================================================
---  5) ARTICLES  (squelette PROVISOIRE - requis par CONTENIR)
--- =====================================================================
+-- 5. ARTICLES : ID_ARTICLE NUMBER respecte la FK confirmee CONTENIR.ID_ARTICLE.
 CREATE TABLE ARTICLES (
     ID_ARTICLE      NUMBER          NOT NULL,
     NOM_ARTICLE     VARCHAR2(50)    NOT NULL,
@@ -173,14 +141,25 @@ CREATE TABLE ARTICLES (
     ID_MAQUETTE     NUMBER          NOT NULL,
     ID_MACHINE      NUMBER          NOT NULL,
     CONSTRAINT PK_ARTICLES PRIMARY KEY (ID_ARTICLE),
+    CONSTRAINT CK_ARTICLES_PRIX CHECK (PRIX > 0),
+    CONSTRAINT CK_ARTICLES_STOCK CHECK (QUANTITE_STOCK >= 0),
+    CONSTRAINT CK_ARTICLES_DEMANDE CHECK (DEMANDE >= 0),
     CONSTRAINT FK_ART_MAQUETTE FOREIGN KEY (ID_MAQUETTE) REFERENCES MAQUETTES (ID_MAQUETTE),
     CONSTRAINT FK_ART_MACHINE  FOREIGN KEY (ID_MACHINE)  REFERENCES MACHINES (ID_MACHINE)
 );
+CREATE SEQUENCE SEQ_ARTICLES START WITH 9 INCREMENT BY 1 NOCACHE;
 
--- =====================================================================
---  6) COMMANDES  (CONFIRME)
---     ID_CLIENT : VARCHAR2(20), aligne sur CLIENTS.ID_CLIENT
--- =====================================================================
+INSERT INTO ARTICLES (ID_ARTICLE,NOM_ARTICLE,CATEGORIE,PRIX,QUANTITE_STOCK,DATE_AJOUT,STATUT,DEMANDE,IMAGE,DESCRIPTION,ID_MAQUETTE,ID_MACHINE)
+VALUES (1,'Soie naturelle','Tissus',45,120,TO_DATE('12/01/2026','DD/MM/YYYY'),'Disponible',85,':/images/art001.png','Soie fluide pour robes de soiree',1,1);
+INSERT INTO ARTICLES VALUES (2,'Dentelle francaise','Tissus',68.5,35,TO_DATE('08/02/2026','DD/MM/YYYY'),'Disponible',60,':/images/art002.png','Dentelle fine ivoire',1,1);
+INSERT INTO ARTICLES VALUES (3,'Fil polyester noir','Fils',2.9,0,TO_DATE('20/02/2026','DD/MM/YYYY'),'Rupture de stock',90,':/images/art003.png','Cone de 1000 m',1,1);
+INSERT INTO ARTICLES VALUES (4,'Boutons nacre','Boutons',0.8,900,TO_DATE('05/03/2026','DD/MM/YYYY'),'Disponible',40,':/images/art004.png','Lot de 100 pieces',1,1);
+INSERT INTO ARTICLES VALUES (5,'Fermeture invisible','Fermetures',1.5,240,TO_DATE('18/03/2026','DD/MM/YYYY'),'Disponible',30,':/images/art005.png','Longueur 50 cm',1,1);
+INSERT INTO ARTICLES VALUES (6,'Satin duchesse','Tissus',39,18,TO_DATE('02/04/2026','DD/MM/YYYY'),'Disponible',55,':/images/art006.png','Satin epais brillant',1,1);
+INSERT INTO ARTICLES VALUES (7,'Ruban velours','Accessoires',6.2,75,TO_DATE('25/04/2026','DD/MM/YYYY'),UNISTR('Archiv\00E9'),5,':/images/art007.png','Ancienne collection',1,1);
+INSERT INTO ARTICLES VALUES (8,'Fil de soie','Fils',4.4,310,TO_DATE('14/05/2026','DD/MM/YYYY'),'Disponible',70,':/images/art008.png','Fil a broder',1,1);
+
+-- 6. COMMANDES : module confirme, structure conservee telle quelle.
 CREATE TABLE COMMANDES (
     ID_COMMANDE        NUMBER         NOT NULL,
     DATE_COMMANDE      DATE           DEFAULT SYSDATE NOT NULL,
@@ -194,10 +173,9 @@ CREATE TABLE COMMANDES (
     CONSTRAINT PK_COMMANDES PRIMARY KEY (ID_COMMANDE),
     CONSTRAINT FK_CMD_CLIENT FOREIGN KEY (ID_CLIENT) REFERENCES CLIENTS (ID_CLIENT)
 );
+CREATE SEQUENCE SEQ_COMMANDES START WITH 1 INCREMENT BY 1 NOCACHE;
 
--- =====================================================================
---  7) CONTENIR  (CONFIRME)
--- =====================================================================
+-- 7. CONTENIR : module confirme, structure conservee telle quelle.
 CREATE TABLE CONTENIR (
     ID_COMMANDE  NUMBER  NOT NULL,
     ID_ARTICLE   NUMBER  NOT NULL,
@@ -209,13 +187,7 @@ CREATE TABLE CONTENIR (
 
 COMMIT;
 
--- =====================================================================
---  Verification (facultatif)
--- =====================================================================
-SELECT ID_CLIENT, ID_APP, NOM_CLIENT, PRENOM_CLIENT, TYPE_CLIENT FROM CLIENTS ORDER BY ID_APP;
-
-SELECT table_name, constraint_name, r_constraint_name
-  FROM user_constraints
- WHERE constraint_type = 'R'
-   AND table_name IN ('COMMANDES', 'MAQUETTES', 'ARTICLES', 'CONTENIR')
- ORDER BY table_name;
+-- Verification des tables creees.
+SELECT TABLE_NAME FROM USER_TABLES
+ WHERE TABLE_NAME IN ('EMPLOYES','CLIENTS','MACHINES','MAQUETTES','ARTICLES','COMMANDES','CONTENIR')
+ ORDER BY TABLE_NAME;
