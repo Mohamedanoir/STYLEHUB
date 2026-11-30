@@ -60,3 +60,13 @@ HEADERS += employes/src/employe.h employes/src/employespage.h employes/src/login
            articles/article.h articles/articlespage.h articles/articleswidgets.h articles/modulepage.h
 FORMS += employes/src/logindialog.ui articles/articlespage.ui
 RESOURCES += employes/employes.qrc articles/articles.qrc
+
+# Gestion Machines : version locale metiers, CRUD, PDF et Oracle commun.
+QT += svg
+INCLUDEPATH += $$PWD/machines/src $$PWD/machines/forms
+SOURCES += machines/src/machine.cpp machines/src/machinesconnection.cpp
+HEADERS += machines/src/machine.h machines/src/machinesconnection.h
+FORMS += machines/src/machine.ui machines/forms/machinesdetailsdialog.ui
+RESOURCES += machines/machines.qrc
+
+HEADERS += $$PWD/fashionovapdf.h

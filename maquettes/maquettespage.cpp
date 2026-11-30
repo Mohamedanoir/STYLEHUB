@@ -1,3 +1,4 @@
+#include "../fashionovapdf.h"
 #include "maquettespage.h"
 #include "ui_maquettespage.h"
 #include "icones.h"
@@ -1085,19 +1086,8 @@ void MaquettesPage::onExporterPdf()
     }
     html += "</table><p>Total : " + QString::number(m_liste.size()) + " maquette(s)</p></body></html>";
 
-    QPdfWriter writer(chemin);
-    writer.setPageSize(QPageSize(QPageSize::A4));
-    writer.setPageOrientation(QPageLayout::Landscape);
-    writer.setResolution(96);
-    writer.setPageMargins(QMarginsF(12, 12, 12, 12), QPageLayout::Millimeter);
-
-    QTextDocument doc;
-    doc.setHtml(html);
-    doc.setPageSize(writer.pageLayout().paintRectPixels(writer.resolution()).size());
-    doc.print(&writer);
-
-    QMessageBox::information(this, "Export PDF", "PDF créé avec succès :\n" + chemin);
-    QDesktopServices::openUrl(QUrl::fromLocalFile(chemin));
+    if (FashionNovaPdf::write(chemin, QStringLiteral("GESTION DES MAQUETTES - Liste des maquettes"), html, this))
+        QMessageBox::information(this, "Export PDF", "PDF créé avec succès :\n" + chemin);
 }
 
 // ============================================================================

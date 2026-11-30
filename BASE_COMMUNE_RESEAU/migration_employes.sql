@@ -1,0 +1,31 @@
+-- Executer dans le schema commun qui contient EMPLOYES et MACHINES.
+DECLARE
+    presente NUMBER;
+    PROCEDURE creer_sequence(nom VARCHAR2, table_nom VARCHAR2, cle VARCHAR2) IS
+        existe NUMBER;
+        prochain NUMBER;
+    BEGIN
+        SELECT COUNT(*) INTO existe FROM USER_SEQUENCES WHERE SEQUENCE_NAME = nom;
+        IF existe = 0 THEN
+            EXECUTE IMMEDIATE 'SELECT NVL(MAX(' || cle || '),0)+1 FROM ' || table_nom INTO prochain;
+            EXECUTE IMMEDIATE 'CREATE SEQUENCE ' || nom || ' START WITH ' || TO_CHAR(prochain)
+                              || ' INCREMENT BY 1 NOCACHE';
+        END IF;
+    END;
+BEGIN
+    SELECT COUNT(*) INTO presente FROM USER_TAB_COLUMNS
+    WHERE TABLE_NAME = 'EMPLOYES' AND COLUMN_NAME = 'ETAT_PRESENCE';
+    IF presente = 0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE EMPLOYES ADD (ETAT_PRESENCE VARCHAR2(10) DEFAULT ''ABSENT'' NOT NULL)';
+    END IF;
+
+    SELECT COUNT(*) INTO presente FROM USER_TAB_COLUMNS
+    WHERE TABLE_NAME = 'EMPLOYES' AND COLUMN_NAME = 'NB_TELECHARGEMENTS_CONTRAT';
+    IF presente = 0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE EMPLOYES ADD (NB_TELECHARGEMENTS_CONTRAT NUMBER(1) DEFAULT 0 NOT NULL)';
+    END IF;
+
+    creer_sequence('SEQ_EMPLOYES', 'EMPLOYES', 'ID_EMPLOYE');
+    creer_sequence('SEQ_MACHINES', 'MACHINES', 'ID_MACHINE');
+END;
+/

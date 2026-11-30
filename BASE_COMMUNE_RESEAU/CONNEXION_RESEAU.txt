@@ -1,0 +1,57 @@
+FASHIONOVA - UNE BASE ORACLE POUR TOUT LE GROUPE
+
+1. Choisir un PC serveur Oracle qui restera allume, sur le meme reseau que les six PC.
+   Le compte FASHIONOVA_USER existe uniquement sur ce serveur. Son mot de passe Oracle
+   est celui choisi par le responsable du serveur, distinct des mots de passe employes.
+
+2. Sur ce serveur, ouvrir SQL Developer avec FASHIONOVA_USER.
+   - Schema vide : ouvrir 01_CREATION_BASE_COMMUNE.sql, puis F5, une seule fois.
+   - Base commune deja remplie : ouvrir 02_MISE_A_JOUR_BASE_EXISTANTE.sql, puis F5.
+     Garder tous les scripts de ce dossier ensemble pour les commandes @@.
+   Ne pas executer les deux scripts a la suite. Aucun script ne supprime les donnees.
+   Les migrations ne convertissent pas les anciens ID CMD-xxx en numeros.
+   Les DDL Oracle peuvent rester appliquees meme en cas d'erreur plus loin :
+   conserver une sauvegarde avant une migration.
+
+3. Trouver l'adresse IPv4 du PC serveur (ipconfig). Utiliser une adresse stable.
+   Dans Oracle 11g XE, la configuration habituelle est : port 1521, service XE.
+   Confirmer le service reel avec le responsable du serveur / lsnrctl status.
+   Le listener doit accepter les connexions reseau et le pare-feu doit autoriser
+   le port Oracle depuis le reseau prive du groupe. Ne pas exposer Oracle a Internet.
+
+4. Sur CHAQUE PC, configurer la source ODBC Oracle 64 bits FASHIONOVA_XE.
+   Son service TNS doit pointer vers l'IP DU SERVEUR, jamais localhost sur les PC clients.
+   Exemple de descripteur TNS (remplacer IP_DU_SERVEUR et confirmer XE) :
+
+FASHIONOVA_RESEAU =
+ (DESCRIPTION =
+  (ADDRESS = (PROTOCOL = TCP)(HOST = IP_DU_SERVEUR)(PORT = 1521))
+  (CONNECT_DATA = (SERVICE_NAME = XE))
+ )
+
+   Dans le pilote Oracle ODBC :
+   Data Source Name : FASHIONOVA_XE
+   TNS Service Name : FASHIONOVA_RESEAU
+   User ID : fashionova_user
+   Tester avec le mot de passe Oracle du serveur.
+   Si le pilote accepte Easy Connect, le service peut aussi etre IP_DU_SERVEUR:1521/XE.
+
+5. Ouvrir le meme projet Qt pour tous les membres.
+   Source ODBC demandee : FASHIONOVA_XE ; compte Oracle : fashionova_user.
+   L'application ouvre ensuite la connexion employe. Le script initial fournit
+   EMP001 / admin123 / Administrateur comme compte de demonstration uniquement.
+   Ajouter les vrais employes depuis le module Employes.
+   Sur une base existante, le script de migration ne change aucun identifiant employe.
+
+6. Dans SQL Developer, sur CHAQUE PC, lancer 03_VERIFIER_CONNEXION.sql.
+   SERVEUR, BASE et COMPTE doivent correspondre chez tout le monde.
+   Creer une donnee test sur un PC, puis actualiser le module sur un autre PC
+   pour confirmer le partage des donnees.
+
+LIMITES DE VERIFICATION
+Le script a ete compare aux requetes des six modules de la copie locale
+STYLEHUB-integration-machines-apercu. Il n'a pas ete execute sur votre serveur.
+Un script SQL seul ne configure ni le reseau, ni le listener, ni les pilotes ODBC.
+Certaines fonctions Qt calculent encore leurs ID avec MAX+1 : deux ajouts simultanes
+sur le meme module peuvent entrer en conflit. Pour un usage simultane fiable,
+ces fonctions devront utiliser les sequences Oracle deja fournies.

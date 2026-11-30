@@ -1,3 +1,4 @@
+#include "../fashionovapdf.h"
 #include "articlespage.h"
 #include "ui_articlespage.h"
 #include "articleswidgets.h"
@@ -297,6 +298,6 @@ void ArticlesPage::exportPdf(){
     for(int i:view){auto&a=A[i];h+=QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4 DT</td><td>%5</td><td>%6</td><td>%7</td></tr>")
         .arg(a.getId(),a.getNom().toHtmlEscaped(),a.getCat()).arg(a.getPrix(),0,'f',3).arg(a.getQte()).arg(a.getDem()).arg(a.getSt());}
     h+="</table>";
-    QPdfWriter w(path);w.setPageSize(QPageSize(QPageSize::A4));QTextDocument d;d.setHtml(h);d.print(&w);
+    if (!FashionNovaPdf::write(path, QStringLiteral("GESTION DES ARTICLES - Liste des articles"), h, this)) return;
     statusBar()->showMessage("PDF exporté",3000);
 }

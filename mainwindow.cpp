@@ -1,3 +1,4 @@
+#include "fashionovapdf.h"
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "statswidgets.h"
@@ -6,6 +7,7 @@
 #include "employes/src/employespage.h"
 #include "articles/articlespage.h"
 #include "articles/modulepage.h"
+#include "machines/src/machine.h"
 
 #include <QColor>
 #include <QDate>
@@ -348,8 +350,10 @@ MainWindow::MainWindow(QWidget *parent)
     auto *vueArticles = new ArticlesPage(modules);
     modules->addWidget(vueEmployes);
     modules->addWidget(vueArticles);
-    auto *machinesLayout = new QVBoxLayout(ui->pageMachines);
-    machinesLayout->addWidget(new ModulePage("MACHINES", tr("Machines"), ui->pageMachines));
+    vueMachines = new MachinesModulePage(modules);
+    modules->addWidget(vueMachines);
+    connect(vueMachines, &MachinesModulePage::basculerNavigationDemandee, this, basculerNavigation);
+    connect(vueMachines, &MachinesModulePage::deconnexionDemandee, this, &MainWindow::deconnexionDemandee);
 
     const auto naviguer = [this, navs, vueCommandes, vueArticles, maquettes](int index, const QString &codeClient = {}) {
         navs.at(index)->setChecked(true);
@@ -362,6 +366,8 @@ MainWindow::MainWindow(QWidget *parent)
             maquettes->rechargerEmployes();
         else if (ui->stackPages->widget(index) == ui->pageArticles)
             vueArticles->actualiser();
+        if (ui->stackPages->widget(index) == ui->pageMachines)
+            vueMachines->actualiser();
         ui->stackPages->setCurrentIndex(index);
     };
     for (int i = 0; i < navs.size(); ++i)
@@ -388,6 +394,9 @@ MainWindow::MainWindow(QWidget *parent)
         } else if (page == ui->pageEmployes) {
             modules->setCurrentWidget(vueEmployes);
             setWindowTitle(vueEmployes->windowTitle());
+        } else if (page == ui->pageMachines) {
+            modules->setCurrentWidget(vueMachines);
+            setWindowTitle(vueMachines->windowTitle());
         } else if (page == ui->pageArticles) {
             modules->setCurrentWidget(vueArticles);
             setWindowTitle(vueArticles->windowTitle());
@@ -406,6 +415,7 @@ MainWindow::MainWindow(QWidget *parent)
 void MainWindow::definirSession(const Employe &employe)
 {
     vueEmployes->definirSession(employe);
+    vueMachines->definirUtilisateur(employe.prenom + QStringLiteral(" ") + employe.nom);
 }
 
 MainWindow::~MainWindow()
@@ -1117,9 +1127,6 @@ void MainWindow::exporterPdf()
         "<tr style='background:#efe3cf'><th>ID</th><th>Nom</th><th>Prénom</th>"
         "<th>Téléphone</th><th>Date d'inscription</th><th>Statut</th></tr>" + rows + "</table>";
 
-    QPdfWriter writer(path);
-    QTextDocument doc;
-    doc.setHtml(html);
-    doc.print(&writer);
+    if (!FashionNovaPdf::write(path, QStringLiteral("GESTION DES CLIENTS - Liste des clients"), html, this)) return;
     status("PDF exporté : " + path);
 }

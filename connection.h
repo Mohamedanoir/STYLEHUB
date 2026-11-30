@@ -8,7 +8,8 @@ class Connection
 public:
     static Connection& createInstance();
     bool createConnect(const QString &username, const QString &password,
-                       QString *errorMessage = nullptr);
+                       QString *errorMessage = nullptr,
+                       const QString &dsn = QStringLiteral("Source_Projet2A"));
     void closeConnect();
 
 private:

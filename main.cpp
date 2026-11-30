@@ -3,6 +3,10 @@
 #include "employes/src/logindialog.h"
 
 #include <QApplication>
+#include <QInputDialog>
+#include <QLineEdit>
+#include <QSettings>
+#include "machines/src/machine.h"
 #include <QDir>
 #include <QEventLoop>
 #include <QFontDatabase>
@@ -51,18 +55,40 @@ int main(int argc, char *argv[])
     app.setOrganizationName("FashioNova");
 
     QString username = qEnvironmentVariable("FASHIONOVA_DB_USER").trimmed();
+    if (username.isEmpty()) username = QStringLiteral("fashionova_user");
     QString password = qEnvironmentVariable("FASHIONOVA_DB_PASSWORD");
-    if (username.isEmpty() && password.isEmpty()) {
+    if (password.isEmpty()) {
         const QJsonObject identifiants = identifiantsOracleLocaux();
-        username = identifiants.value("user").toString();
-        password = identifiants.value("password").toString();
+        if (identifiants.value("user").toString().compare(username, Qt::CaseInsensitive) == 0)
+            password = identifiants.value("password").toString();
     }
-    const bool connected = !username.isEmpty() && !password.isEmpty()
-        && Connection::createInstance().createConnect(username, password);
-
-    if (!connected) {
+    QSettings configuration;
+    QString dsn = qEnvironmentVariable("FASHIONOVA_ORACLE_DSN").trimmed();
+    if (dsn.isEmpty()) {
+        bool accepte = false;
+        dsn = QInputDialog::getText(nullptr, QObject::tr("Base Oracle commune"),
+            QObject::tr("Nom de la source ODBC 64 bits :"), QLineEdit::Normal,
+            configuration.value("oracle/dsn", "FASHIONOVA_XE").toString(), &accepte).trimmed();
+        if (!accepte || dsn.isEmpty()) return 0;
+    }
+    if (username.isEmpty()) username = QStringLiteral("fashionova_user");
+    if (password.isEmpty()) {
+        bool accepte = false;
+        password = QInputDialog::getText(nullptr, QObject::tr("Connexion Oracle commune"),
+            QObject::tr("Mot de passe Oracle de %1 (source : %2) :").arg(username, dsn),
+            QLineEdit::Password, QString(), &accepte);
+        if (!accepte || password.isEmpty()) return 0;
+    }
+    QString erreurOracle;
+    if (!Connection::createInstance().createConnect(username, password, &erreurOracle, dsn)) {
         QMessageBox::critical(nullptr, QObject::tr("Oracle indisponible"),
-                              QObject::tr("La connexion Oracle est requise pour le login employé."));
+            QObject::tr("Source ODBC : %1\nCompte Oracle : %2\n\n%3").arg(dsn, username, erreurOracle));
+        return 1;
+    }
+    configuration.setValue("oracle/dsn", dsn);
+    QString erreurMachines;
+    if (!MachinesDatabase::open(&erreurMachines)) {
+        QMessageBox::critical(nullptr, QObject::tr("Préparation du module Machines"), erreurMachines);
         return 1;
     }
 

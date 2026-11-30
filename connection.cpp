@@ -11,7 +11,7 @@ Connection& Connection::createInstance()
 }
 
 bool Connection::createConnect(const QString &username, const QString &password,
-                               QString *errorMessage)
+                               QString *errorMessage, const QString &dsn)
 {
     if (errorMessage) errorMessage->clear();
     // Les QSqlQuery du modèle utilisent la connexion Qt par défaut.
@@ -23,7 +23,7 @@ bool Connection::createConnect(const QString &username, const QString &password,
         db = QSqlDatabase::addDatabase("QODBC");
 
     if (db.isOpen()) return true;
-    db.setDatabaseName("Source_Projet2A");
+    db.setDatabaseName(dsn.trimmed());
     db.setUserName(username.trimmed());
     db.setPassword(password);
 

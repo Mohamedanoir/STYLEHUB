@@ -1,3 +1,4 @@
+#include "../fashionovapdf.h"
 #include "commandespage.h"
 #include "cartecommandes.h"
 
@@ -2567,16 +2568,7 @@ void CommandesPage::generateInvoicePdf()
     )").arg(id.toHtmlEscaped(), name.toHtmlEscaped(), client.toHtmlEscaped(), addr.toHtmlEscaped(), date.toHtmlEscaped(), paymentMode.toHtmlEscaped(), articleName.toHtmlEscaped(),
                             QString::number(totalHT, 'f', 2), QString::number(totalTTC, 'f', 2), QString::number(totalTVA, 'f', 2));
 
-    QPrinter printer(QPrinter::ScreenResolution);
-    printer.setOutputFormat(QPrinter::PdfFormat);
-    printer.setOutputFileName(fileName);
-    printer.setPageSize(QPageSize(QPageSize::A4));
-    printer.setPageMargins(QMarginsF(15, 15, 15, 15), QPageLayout::Millimeter);
-
-    QTextDocument doc;
-    doc.setPageSize(printer.pageRect(QPrinter::Point).size());
-    doc.setHtml(html);
-    doc.print(&printer);
+    if (!FashionNovaPdf::write(fileName, QStringLiteral("GESTION DES COMMANDES - Facture %1").arg(id), html, this, true)) return;
 
     QMessageBox::information(this, "Facture Générée", QString("La facture officielle <b>%1</b> a été générée avec succès !").arg(id));
 }

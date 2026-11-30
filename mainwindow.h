@@ -15,6 +15,7 @@ QT_END_NAMESPACE
 
 class Employe;
 class EmployesPage;
+class MachinesModulePage;
 class DonutCard;
 class EvolutionCard;
 class TopCard;
@@ -68,6 +69,7 @@ private:
 
     Ui::MainWindow *ui;
     EmployesPage *vueEmployes = nullptr;
+    MachinesModulePage *vueMachines = nullptr;
     QPixmap bannerPix;
     DonutCard *statDonut = nullptr;
     EvolutionCard *statEvolution = nullptr;

@@ -12,6 +12,7 @@
 #include <QPainter>
 #include <QStandardPaths>
 #include <QToolButton>
+#include <QToolTip>
 
 #include <QWheelEvent>
 #include <QtMath>
@@ -32,6 +33,7 @@ QString cleRegion(const QString &nom)
     for (const QChar lettre : nom.trimmed().normalized(QString::NormalizationForm_D).toLower()) {
         if (lettre.isLetterOrNumber()) cle += lettre;
     }
+    if (cle == QStringLiteral("manouba")) return QStringLiteral("manubah");
     return cle;
 }
 }
@@ -41,6 +43,7 @@ CarteCommandes::CarteCommandes(QWidget *parent)
 {
     setFixedHeight(440);
     setCursor(Qt::OpenHandCursor);
+    setMouseTracking(true);
     setObjectName("carteCommandesIntegree");
 
     auto *cache = new QNetworkDiskCache(&reseau);
@@ -163,27 +166,74 @@ void CarteCommandes::paintEvent(QPaintEvent *)
     QPen bord(QColor("#374151"));
     bord.setCosmetic(true);
     peintre.setPen(bord);
+    int maximum = 0;
+    for (int count : commandesParRegion) maximum = qMax(maximum, count);
+    const auto couleurRegion = [maximum](int count) {
+        if (count == 0) return QColor("#ffffff");
+        const double ratio = double(count) / qMax(1, maximum);
+        if (ratio >= 0.80) return QColor("#082849");
+        if (ratio >= 0.55) return QColor("#1b5fa7");
+        if (ratio >= 0.30) return QColor("#d8a64b");
+        if (ratio >= 0.10) return QColor("#e5c378");
+        return QColor("#93c5fd");
+    };
     for (auto it = regions.cbegin(); it != regions.cend(); ++it) {
-        peintre.setBrush(commandesParRegion.value(it.key()) > 0 ? QColor(229, 177, 74, 155)
-                                                              : QColor(250, 247, 227, 50));
+        const int count = commandesParRegion.value(it.key());
+        QColor fill = couleurRegion(count);
+        fill.setAlpha(count > 0 ? 205 : 45);
+        QPen outline(count > 0 && count == maximum ? QColor("#d8a64b") : QColor("#94a3b8"));
+        outline.setCosmetic(true);
+        outline.setWidthF(count > 0 && count == maximum ? 3.0 : 1.0);
+        peintre.setPen(outline);
+        peintre.setBrush(fill);
         peintre.drawPath(it.value());
     }
     peintre.restore();
 
     auto marqueur = [&](double latitude, double longitude, const QColor &couleur) {
         const auto point = projeter(latitude, longitude) * dimension - origine;
+        QPainterPath pin;
+        pin.moveTo(point);
+        pin.cubicTo(point + QPointF(-4, -7), point + QPointF(-12, -13), point + QPointF(-12, -21));
+        pin.cubicTo(point + QPointF(-12, -37), point + QPointF(12, -37), point + QPointF(12, -21));
+        pin.cubicTo(point + QPointF(12, -13), point + QPointF(4, -7), point);
         peintre.setPen(QPen(Qt::white, 2));
         peintre.setBrush(couleur);
-        peintre.drawEllipse(point, 7, 7);
+        peintre.drawPath(pin);
+        peintre.setPen(Qt::NoPen);
+        peintre.setBrush(Qt::white);
+        peintre.drawEllipse(point + QPointF(0, -22), 4.5, 4.5);
     };
     marqueur(36.8333, 10.2333, QColor("#082849"));
     for (const auto &commande : marqueurs) {
         const auto objet = commande.toObject();
         const auto statut = objet.value("status").toString();
-        const QColor couleur = statut == QStringLiteral("Livrée") ? QColor("#10b981")
-            : statut == QStringLiteral("En cours") ? QColor("#f59e0b") : QColor("#2563eb");
+        const QColor couleur = statut.contains(QStringLiteral("Livr"), Qt::CaseInsensitive) ? QColor("#10b981")
+            : statut.contains(QStringLiteral("cours"), Qt::CaseInsensitive) ? QColor("#f59e0b") : QColor("#2563eb");
         marqueur(objet.value("lat").toDouble(), objet.value("lon").toDouble(), couleur);
     }
+
+    // Same relative scale as the WebEngine map: zero to the current largest count.
+    const QRectF legend(12, height() - 111, 296, 99);
+    peintre.setPen(QPen(QColor("#dce2e9")));
+    peintre.setBrush(Qt::white);
+    peintre.drawRoundedRect(legend, 8, 8);
+    peintre.setPen(QColor("#082849"));
+    peintre.setFont(QFont("Segoe UI", 9, QFont::Bold));
+    peintre.drawText(legend.adjusted(10, 7, -5, -65), Qt::AlignLeft | Qt::AlignVCenter,
+                     tr("COMMANDES PAR GOUVERNORAT"));
+    const QStringList palette = {"#ffffff", "#93c5fd", "#e5c378", "#d8a64b", "#1b5fa7", "#082849"};
+    peintre.setFont(QFont("Segoe UI", 8));
+    peintre.drawText(QRectF(legend.x()+10, legend.y()+36, 15, 16), "0");
+    for (int i = 0; i < palette.size(); ++i) {
+        peintre.setBrush(QColor(palette[i]));
+        peintre.setPen(QColor("#cbd5e1"));
+        peintre.drawRoundedRect(QRectF(legend.x()+28+i*26, legend.y()+34, 23, 14), 2, 2);
+    }
+    peintre.setPen(QColor("#082849"));
+    peintre.drawText(QRectF(legend.x()+190, legend.y()+32, 95, 20), tr("Max : %1").arg(maximum));
+    peintre.drawText(legend.adjusted(10, 57, -5, -3),
+                     tr("Vert : livrée · Orange : en cours · Bleu : prête"));
 }
 
 void CarteCommandes::changerZoom(int delta, const QPointF &ancre)
@@ -205,7 +255,28 @@ void CarteCommandes::mousePressEvent(QMouseEvent *event)
 
 void CarteCommandes::mouseMoveEvent(QMouseEvent *event)
 {
-    if (!glissement) return;
+    if (!glissement) {
+        const QPointF origin = centre - QPointF(width()/2.0, height()/2.0);
+        QStringList details;
+        for (const auto &value : marqueurs) {
+            const auto order = value.toObject();
+            const auto point = projeter(order.value("lat").toDouble(), order.value("lon").toDouble()) * (1 << zoom) - origin;
+            if (QRectF(point + QPointF(-14, -36), QSizeF(28, 38)).contains(event->position()))
+                details << (order.value("id").toString() + " — " + order.value("name").toString()
+                    + "\n" + order.value("address").toString() + "\n" + order.value("status").toString());
+        }
+        if (details.isEmpty()) {
+            const auto world = (event->position() + origin) / (1 << zoom);
+            for (auto it = regions.cbegin(); it != regions.cend(); ++it)
+                if (it.value().contains(world)) {
+                    details << tr("%1 : %2 commande(s)").arg(it.key()).arg(commandesParRegion.value(it.key()));
+                    break;
+                }
+        }
+        if (!details.isEmpty()) QToolTip::showText(event->globalPosition().toPoint(), details.join("\n\n"), this);
+        else QToolTip::hideText();
+        return;
+    }
     centre -= event->position() - dernierPoint;
     dernierPoint = event->position();
     update();
