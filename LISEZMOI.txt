@@ -1,0 +1,147 @@
+FashioNova — Module « Gestion des Maquettes »  (C++ / Qt 6 + Oracle)
+===================================================================
+
+PRINCIPE
+- Oracle (connexion FASHIONOVA) contient les tables de toute l'équipe :
+  ARTICLES, CLIENTS, COMMANDES, CONTENIR, EMPLOYES, MACHINES, MAQUETTES.
+- Cette application Qt est reliée UNIQUEMENT au module Maquettes :
+    * CRUD (Ajouter / Afficher / Modifier / Supprimer) sur la table MAQUETTES ;
+    * ID_EMPLOYE (clé étrangère) n'est pas affiché : à l'ajout, l'application prend
+      automatiquement le premier employé de EMPLOYES (lecture seule) ; à la modification
+      l'employé déjà enregistré ne change pas ;
+    * les colonnes des mesures (TOUR_COU, TOUR_POITRINE, TOUR_TAILLE, TOUR_HANCHES,
+      LARGEUR_EPAULES, LONGUEUR_MANCHE, ENTREJAMBE, TOUR_TETE) sont ajoutées automatiquement
+      à MAQUETTES au premier lancement si elles n'existent pas (partie 7 du script SQL) ;
+    * les autres tables ne sont jamais modifiées.
+  Les pages Commandes et Machines du menu restent des pages d'exemple (non reliées).
+
+1) PRÉPARER ORACLE (SQL Developer, connexion FASHIONOVA)
+- Ouvrir maquettes_oracle.sql puis F5. Il ne supprime aucune table.
+  Il vérifie MAQUETTES, montre EMPLOYES et ajoute 6 maquettes de test si MAQUETTES est vide.
+- Il faut au moins un employé dans EMPLOYES.
+- Optionnel : ALTER TABLE MAQUETTES ADD NB_VUES NUMBER DEFAULT 0;  (Top 5 enregistré dans Oracle)
+- Toujours faire COMMIT après une modification à la main dans SQL Developer.
+
+2) SOURCE ODBC (une seule fois)
+- Ouvrir « Sources de données ODBC (64 bits) » : C:\Windows\System32\odbcad32.exe
+- Onglet DSN utilisateur -> Ajouter -> pilote Oracle (ex : « Oracle in XE »)
+- Data Source Name : Source_Projet2A    TNS Service Name : XE    User ID : fashionova
+  (Qt MinGW 64 bits => la source doit être créée dans l'outil ODBC 64 bits.)
+
+Avant de lancer le projet, renseignez FASHIONOVA_DB_USER et FASHIONOVA_DB_PASSWORD
+dans l'environnement d'exécution de Qt Creator.
+
+3) OUVRIR ET LANCER LE PROJET
+1. Qt Creator -> Fichier -> Ouvrir un fichier ou projet -> CMakeLists.txt (ou FashioNova.pro).
+2. Kit « Desktop Qt 6.x MinGW 64-bit » -> Configure Project.
+3. Build -> Run.  Les messages « Connexion Oracle réussie ! » et « Table MAQUETTES accessible ! »
+   apparaissent dans « Sortie de l'application ».
+(Ou en une commande PowerShell : powershell -ExecutionPolicy Bypass -File .\compiler.ps1)
+
+CORRESPONDANCE FORMULAIRE <-> COLONNES ORACLE (table MAQUETTES)
+  ID Maquette      -> ID_MAQUETTE       (NUMBER, automatique : clic sur le champ ID = dernier ID + 1)
+  Nom              -> NOM_MAQUETTE      (50 caractères max)
+  Type             -> TYPE_MAQUETTE     (Robe, Veste, Jupe, Pantalon, T-shirt, Chapeau, Chemise homme)
+  Date de création -> DATE_DE_CREATION
+  Statut           -> STATUT            (En cours, Validée ; « En attente » reste visible dans le tableau)
+  Taille           -> TAILLE            (XS, S, M, L, XL)
+  Largeur/Longueur -> LARGEUR/LONGUEUR  (cm, nombre réel ex : 45.5 ; obligatoires)
+  Mesures selon le type (cm, nombre réel, obligatoires pour le type choisi) :
+    Tour de cou -> TOUR_COU          Tour de poitrine   -> TOUR_POITRINE
+    Tour de taille -> TOUR_TAILLE    Tour de hanches    -> TOUR_HANCHES
+    Largeur d'épaules -> LARGEUR_EPAULES   Longueur de manche -> LONGUEUR_MANCHE
+    Entrejambe -> ENTREJAMBE         Tour de tête       -> TOUR_TETE
+    Robe : poitrine, taille, hanches        Veste : poitrine, taille, épaules, manche
+    Jupe : taille, hanches                  Pantalon : taille, hanches, entrejambe
+    T-shirt : poitrine, épaules, manche     Chapeau : tour de tête
+    Chemise homme : cou, poitrine, épaules, manche
+  Description      -> DESCRIPTION       (500 caractères max)
+  Vidéo            -> VIDEO             (chemin du fichier)
+  (non affiché)    -> ID_EMPLOYE        (rempli automatiquement : MIN(ID_EMPLOYE) de EMPLOYES)
+
+FICHIERS
+- main.cpp           : lancement + connexion Oracle
+- connexion.h/.cpp   : connexion QODBC (Singleton) + vérification de la table MAQUETTES
+- maquette.h/.cpp    : classe Maquette (CRUD Oracle, recherche, tri, stats, retards, vidéo)
+- maquettes_oracle.sql : script SQL sans danger (vérification + données de test)
+- statwidgets.h/.cpp : graphiques (donut, courbe, Top 5)
+- icones.h/.cpp      : icônes dessinées en code
+- widgets.h/.cpp     : bannière, aperçu (image PNG / vidéo MP4), miniatures
+- mainwindow.ui/.h/.cpp : interface et logique
+- resources.qrc      : images intégrées
+
+FONCTIONNALITÉS
+- Ouverture de l'interface : formulaire vide (champs texte vides, listes sur « Aucun »)
+- ID automatique : clic sur le champ ID -> prochain ID libre (jamais deux fois le même ID) ;
+  si l'ID est vide au moment d'Ajouter, il est donné automatiquement
+- Clic sur une ligne du tableau : ses données s'affichent dans le formulaire (pour Modifier)
+- Le tableau s'ouvre sur la dernière page ; après Ajouter / Modifier, la ligne concernée
+  est affichée et surlignée
+- Attributs selon le type : en choisissant le Type (ex : Jupe), le formulaire affiche
+  automatiquement ses mesures (ex : Tour de taille, Tour de hanches)
+- Mesures : message clair si le champ est vide ou n'est pas un nombre réel (float)
+- Ajouter / Modifier / Supprimer avec contrôle de saisie (et messages clairs pour les erreurs Oracle)
+- Rechercher (ID, Nom, Type) - Trier (Date, Type, Statut) - Pagination 5 lignes
+- Cases à cocher : supprimer plusieurs maquettes d'un coup
+- Exporter la liste en PDF
+- Statistiques : par type, par mois (6 mois), Top 5 des plus consultées
+- Métier 1 : vidéo de présentation   - Métier 2 : alerte des maquettes non validées depuis 7 jours
+
+PROBLÈMES FRÉQUENTS
+- « Data source name not found » : la source Source_Projet2A n'existe pas dans l'ODBC 64 bits.
+- ORA-00904 : une colonne de MAQUETTES a un autre nom que ceux listés ci-dessus.
+- L'application se fige sur Modifier/Supprimer : une modification non validée (sans COMMIT)
+  est ouverte dans SQL Developer sur la même ligne -> faire COMMIT dans SQL Developer.
+- « Aucun employé dans la table EMPLOYES » : ajouter un employé dans EMPLOYES puis COMMIT.
+- Suppression refusée « utilisée par un autre module » : la maquette est référencée
+  par une autre table (ex : CONTENIR / COMMANDES) ; c'est Oracle qui protège les données.
+
+========================= VERSION CORRIGÉE (v3) =========================
+1) VIDÉOS MP4 : les maquettes « Validée » lisent maintenant images/<type>_validee.mp4 en boucle
+   (Qt Multimedia ajouté dans FashioNova.pro et CMakeLists.txt). Les vidéos ne sont plus dans
+   resources.qrc (trop lourdes) : elles sont lues dans le dossier images du projet. Si vous déplacez
+   l'exécutable, copiez le dossier images à côté. Les miniatures utilisent images/<type>_vignette1/2.png.
+   (pantalan_validee.mp4 renommé en pantalon_validee.mp4)
+2) STATISTIQUES : liste déroulante au-dessus du Top 5 = dates de création du tableau. Le Top 5 regroupe les maquettes de même nom et les classe par nombre (le plus grand d abord), pour la date choisie ou « Toutes les dates ». Plus de flèche ni de 0.
+3) RECHERCHE : taper « en cours », « valide » (ou « validée »), « attente » trouve le statut,
+   sans tenir compte des accents ni des majuscules.
+4) ALERTE 7 JOURS : au démarrage, toutes les 60 s et au retour sur la fenêtre, toute maquette non
+   validée créée il y a plus de 7 jours passe à « En attente » dans Oracle (UPDATE sur MAQUETTES),
+   apparaît ainsi dans le tableau et dans l'alerte (cloche).
+
+5) EMPLOYÉ (ID_EMPLOYE) : la liste « Employé » du formulaire est obligatoire ; l'employé choisi est
+   enregistré dans MAQUETTES.ID_EMPLOYE à l'Ajout ET à la Modification (plus d'employé par défaut).
+   Vérifier dans SQL Developer :  SELECT ID_MAQUETTE, NOM_MAQUETTE, ID_EMPLOYE FROM MAQUETTES;
+
+========================= VERSION v7 =========================
+6) RECHERCHE DANS ORACLE : le filtre est fait dans la requête SQL (WHERE ... LIKE ?) sur
+   ID_MAQUETTE, NOM_MAQUETTE, TYPE_MAQUETTE et STATUT. Les accents sont enlevés côté Oracle
+   (TRANSLATE + UNISTR) : « valide » trouve « Validée », sans tenir compte des majuscules.
+7) ID_EMPLOYE AVANT VIDEO dans SQL Developer (onglet Données) : fait AUTOMATIQUEMENT au lancement
+   de l'application (connexion.cpp, mettreVideoApresEmploye) avec des requêtes simples :
+   ADD VIDEO_TMP -> UPDATE (copie des chemins) -> DROP VIDEO -> RENAME VIDEO_TMP TO VIDEO.
+   Chaque étape est affichée dans « Sortie de l'application ». Si Oracle refuse (ex : ORA-00054,
+   table bloquée par SQL Developer), un message s'affiche : faire COMMIT puis relancer.
+   Ensuite dans SQL Developer : fermer l'onglet MAQUETTES, clic droit Tables -> Actualiser, rouvrir.
+8) COLONNE « ID Employé » DANS LE TABLEAU (et dans le PDF) : affiche ID_EMPLOYE lu dans Oracle
+   + nom de l'employé (ex : « 2 - Ben Salah Ahmed »). Démonstration : choisir un employé dans le
+   formulaire -> Ajouter (ou Modifier) -> la colonne du tableau montre cet ID, et dans SQL Developer
+   SELECT ID_MAQUETTE, NOM_MAQUETTE, ID_EMPLOYE FROM MAQUETTES; montre le même ID.
+9) CONFIRMATION ID_EMPLOYE : après Ajouter / Modifier, l'application relit la ligne dans Oracle
+   et affiche « ID_EMPLOYE = … » dans le message. Ajouter/Modifier refusent si aucun employé
+   n'est choisi. Les anciennes maquettes sans employé : clic sur la ligne -> choisir l'employé -> Modifier.
+10) Liste « Employé » : « 21 - Nom Prénom » (triée par ID). Colonne « ID Employé » du tableau et du
+    PDF : le numéro seul (21), exactement comme ID_EMPLOYE dans Oracle (nom en info-bulle).
+11) CORRECTION ordre VIDEO / ID_EMPLOYE : les numéros de colonnes renvoyés par Oracle via ODBC
+    arrivent parfois comme « 11,0 » (réglages français) ; ils sont maintenant bien lus.
+    Au lancement : message « La colonne VIDEO a été placée après ID_EMPLOYE » quand c'est fait,
+    ou message d'erreur expliquant pourquoi Oracle a refusé.
+12) maquettes_creation.sql : création de la table MAQUETTES pour le groupe (même structure que
+    l'application : colonnes, ordre ID_EMPLOYE avant VIDEO, clé étrangère vers EMPLOYES) + 7 maquettes
+    de test. Lancer APRÈS la création de EMPLOYES.
+13) PLUS AUCUN GIF : images en PNG uniquement, vidéos en MP4 uniquement.
+    Parcourir n'accepte que les .mp4 ; Ajouter/Modifier refusent une vidéo qui n'est pas .mp4.
+    Une ancienne valeur .gif dans la colonne VIDEO est ignorée (voir partie 9 de maquettes_oracle.sql).
+14) TABLEAU LISIBLE : titres « Date de création » et « ID Employé » sur deux lignes, colonnes ID / Date /
+    Employé à la largeur de leur contenu, Nom et Type sur deux lignes si besoin (plus de « ... »),
+    date au format 28/11/26 (date complète au survol).
