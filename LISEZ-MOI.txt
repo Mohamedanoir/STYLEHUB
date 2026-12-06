@@ -1,8 +1,9 @@
-FashionNova - modules Clients et Maquettes
-============================================
+FashionNova - Integration-Finale
+================================
 
 Ouvrir HighFashionWorkshop.pro avec Qt Creator et un kit Qt avec Qt Multimedia.
-Le menu lateral donne acces aux modules Clients et Maquettes.
+Le menu lateral donne acces aux modules Clients, Maquettes, Commandes,
+Employes, Articles et Machines.
 
 Base Oracle
 -----------
@@ -16,25 +17,57 @@ Base Oracle
 
 Connexion Qt / ODBC
 -------------------
-Le DSN ODBC utilise par le projet est Source_Projet2A. Le lancement ouvre
-directement l'interface en mode apercu si Oracle est deconnecte.
-Pour utiliser Oracle, definir FASHIONOVA_DB_USER et FASHIONOVA_DB_PASSWORD
-dans l'environnement d'execution du projet dans Qt Creator.
-Sous Windows, la copie configuree peut aussi charger les identifiants
-locaux proteges par DPAPI, en l'absence de ces deux variables.
+La connexion a Oracle est requise avant le login employe. Le lancement demande
+le DSN ODBC Oracle 64 bits (FASHIONOVA_XE par defaut). Utiliser le nom configure
+sur le PC, par exemple Source_Projet2A, ou definir FASHIONOVA_ORACLE_DSN.
+Definir FASHIONOVA_DB_USER pour choisir le compte Oracle. Sous Windows, si le
+mot de passe est absent de l'environnement, l'application peut utiliser les
+identifiants locaux proteges par DPAPI. Sans compte configure, le compte par
+defaut est fashionova_user. Sans mot de passe disponible, l'application le
+demande au lancement.
 
 Module Commandes
 ----------------
 Executer migration_commandes.sql dans le meme schema Oracle.
 Le code client utilise l'identifiant CL-xxx de la fiche Clients.
-La carte est integree dans Commandes. Sans Qt WebEngine, l'itineraire routier
-s'ouvre dans le navigateur.
+La carte affiche l'itineraire routier dans Commandes. Le calcul necessite
+une connexion Internet au service OSRM.
 Les questions generales de StyleBot utilisent FASHIONOVA_GROQ_API_KEY si defini.
 
 Modules Employes et Articles
 ----------------------------
 Executer migration_employes.sql dans le schema Oracle commun avant le premier
 lancement. La connexion Oracle utilise le DSN et la configuration decrits plus
-haut. Le premier ecran demande ensuite l'ID d'un employe, son mot de passe et
-son poste. Le module Articles utilise les tables ARTICLES, MAQUETTES et MACHINES
-du schema commun.
+haut. Le premier ecran demande l'ID numerique et le mot de passe. Le poste
+enregistre dans EMPLOYES determine les modules disponibles. Le format historique
+EMP001 reste accepte a la connexion.
+
+- Designer et Responsable Commandes : tous les modules.
+- Responsable RH : Employes et Maquettes.
+- Responsable Client : Clients.
+- Responsable Machine : Machines.
+- Responsable Article : Articles.
+
+Le tableau Employes affiche la presence a la connexion et la met a jour
+pendant sa consultation. La deconnexion normale marque l'employe absent.
+Le module Machines requiert le schema prepare par migration_machines.sql.
+
+Contrats CDD et Face ID
+-----------------------
+Executer migration_contrats_face.sql dans le schema Oracle commun. Cette
+migration ajoute une date de naissance et les champs d'enregistrement du visage
+dans EMPLOYES. Le bouton Contrat exporte le modele fourni sur six pages, avec
+le nom, le poste et la date de naissance enregistres pour l'employe selectionne.
+
+Pour Face ID, placer yunet.onnx et sface.onnx dans le dossier face a cote de
+l'executable. Utiliser les modeles OpenCV Zoo face_detection_yunet_2023mar.onnx
+et face_recognition_sface_2021dec.onnx. Installer opencv-python-headless 4.12
+dans l'environnement Python choisi, ou dans face/packages si le Python
+portable est configure pour utiliser ce dossier. Au besoin definir
+FASHIONOVA_FACE_PYTHON avec le chemin vers python.exe.
+
+Dans le login saisir son ID et son mot de passe, puis choisir Enregistrer mon
+visage. La capture enregistre une image temoin et son descripteur dans Oracle.
+Pour se connecter ensuite, choisir Connexion par visage et suivre l'invite de
+mouvement, puis revenir de face. Le seuil de comparaison est une similarite
+cosinus de 0,55 avec une marge entre les deux meilleurs candidats.

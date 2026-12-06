@@ -6,7 +6,6 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QSettings>
-#include "machines/src/machine.h"
 #include <QDir>
 #include <QEventLoop>
 #include <QFontDatabase>
@@ -55,13 +54,16 @@ int main(int argc, char *argv[])
     app.setOrganizationName("FashioNova");
 
     QString username = qEnvironmentVariable("FASHIONOVA_DB_USER").trimmed();
-    if (username.isEmpty()) username = QStringLiteral("fashionova_user");
     QString password = qEnvironmentVariable("FASHIONOVA_DB_PASSWORD");
     if (password.isEmpty()) {
         const QJsonObject identifiants = identifiantsOracleLocaux();
-        if (identifiants.value("user").toString().compare(username, Qt::CaseInsensitive) == 0)
+        const QString localUser = identifiants.value("user").toString().trimmed();
+        if (username.isEmpty())
+            username = localUser;
+        if (!localUser.isEmpty() && localUser.compare(username, Qt::CaseInsensitive) == 0)
             password = identifiants.value("password").toString();
     }
+    if (username.isEmpty()) username = QStringLiteral("fashionova_user");
     QSettings configuration;
     QString dsn = qEnvironmentVariable("FASHIONOVA_ORACLE_DSN").trimmed();
     if (dsn.isEmpty()) {
@@ -71,7 +73,6 @@ int main(int argc, char *argv[])
             configuration.value("oracle/dsn", "FASHIONOVA_XE").toString(), &accepte).trimmed();
         if (!accepte || dsn.isEmpty()) return 0;
     }
-    if (username.isEmpty()) username = QStringLiteral("fashionova_user");
     if (password.isEmpty()) {
         bool accepte = false;
         password = QInputDialog::getText(nullptr, QObject::tr("Connexion Oracle commune"),
@@ -86,12 +87,6 @@ int main(int argc, char *argv[])
         return 1;
     }
     configuration.setValue("oracle/dsn", dsn);
-    QString erreurMachines;
-    if (!MachinesDatabase::open(&erreurMachines)) {
-        QMessageBox::critical(nullptr, QObject::tr("Préparation du module Machines"), erreurMachines);
-        return 1;
-    }
-
     const QDir polices(":/employes/fonts");
     for (const auto &fichier : polices.entryList({"*.ttf"}, QDir::Files))
         QFontDatabase::addApplicationFont(polices.filePath(fichier));
@@ -118,6 +113,7 @@ int main(int argc, char *argv[])
             QObject::connect(&fenetre, &MainWindow::deconnexionDemandee, &session, [&] {
                 seReconnecter = true;
                 fenetre.close();
+                session.quit();
             });
             fenetre.showMaximized();
             session.exec();

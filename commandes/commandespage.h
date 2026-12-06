@@ -112,6 +112,7 @@ private:
     QDateEdit *formDateEdit;
     QComboBox *formStatusCombo;
     QComboBox *formArticleCombo;
+    QString articleHistorique;
     QComboBox *formPaymentCombo;
     QLabel *formPreviewImage;
     QLabel *smartDeliveryDateLabel;
@@ -161,7 +162,7 @@ private:
     CarteCommandes *carteIntegree = nullptr;
 #endif
     QLabel *donutLabel;
-    QVBoxLayout *legendLayout;
+    QLabel *pourcentagesDonut[3]{};
     QVariantAnimation *donutAnim;
     QLabel *govBarChartLabel; // Label du graphique en barres réelles
     int animCountLivree;
@@ -198,6 +199,7 @@ private:
     void rafraichirMarqueursCarte();
     void recalculerStatistiquesEtDonut();
     void dessinerDonut(double progress);
+    bool eventFilter(QObject *objet, QEvent *evenement) override;
 
     bool validateTunisianPhoneNumber(const QString &cleanNumber, QString &operatorName);
 

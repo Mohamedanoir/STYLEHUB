@@ -327,22 +327,44 @@ MainWindow::MainWindow(QWidget *parent)
     setStyleSheet(QString());
 
     auto *interfaceCommune = new QWidget(this);
-    auto *disposition = new QHBoxLayout(interfaceCommune);
+    auto *disposition = new QVBoxLayout(interfaceCommune);
     disposition->setContentsMargins(0, 0, 0, 0);
     disposition->setSpacing(0);
-    auto *modules = new QStackedWidget(interfaceCommune);
+
+    auto *barreSession = new QWidget(interfaceCommune);
+    barreSession->setStyleSheet(QStringLiteral("background:#F4EBDF;"));
+    auto *actionsSession = new QHBoxLayout(barreSession);
+    actionsSession->setContentsMargins(12, 6, 12, 6);
+    actionsSession->addStretch();
+    auto *deconnexion = new QPushButton(tr("Déconnexion"), barreSession);
+    deconnexion->setToolTip(tr("Fermer la session et revenir à la connexion"));
+    deconnexion->setStyleSheet(QStringLiteral(
+        "QPushButton{background:#19283f;color:white;border:0;border-radius:6px;padding:7px 14px;}"
+        "QPushButton:hover{background:#2f4564;}"
+        "QPushButton:focus{border:1px solid #C89538;}"));
+    actionsSession->addWidget(deconnexion);
+    connect(deconnexion, &QPushButton::clicked, this, &MainWindow::deconnexionDemandee);
+    disposition->addWidget(barreSession);
+
+    auto *contenu = new QWidget(interfaceCommune);
+    auto *dispositionModules = new QHBoxLayout(contenu);
+    dispositionModules->setContentsMargins(0, 0, 0, 0);
+    dispositionModules->setSpacing(0);
+    disposition->addWidget(contenu, 1);
+    auto *modules = new QStackedWidget(contenu);
+    modules->setObjectName(QStringLiteral("modulesCommuns"));
     setCentralWidget(interfaceCommune);
     modules->addWidget(vueClients);
 
     auto *maquettes = new MaquettesPage(modules);
     auto *vueCommandes = new CommandesPage(modules);
-    auto *navigation = vueCommandes->creerNavigation(interfaceCommune);
-    disposition->addWidget(navigation);
-    disposition->addWidget(modules, 1);
+    auto *navigation = vueCommandes->creerNavigation(contenu);
+    dispositionModules->addWidget(navigation);
+    dispositionModules->addWidget(modules, 1);
     const auto basculerNavigation = [navigation] { navigation->setVisible(!navigation->isVisible()); };
     connect(ui->btnMenu, &QPushButton::clicked, this, basculerNavigation);
     connect(maquettes, &MaquettesPage::basculerNavigationDemandee, this, basculerNavigation);
-    connect(maquettes, &MaquettesPage::quitterDemandee, this, &MainWindow::close);
+    connect(maquettes, &MaquettesPage::quitterDemandee, this, &MainWindow::deconnexionDemandee);
     connect(vueCommandes, &CommandesPage::basculerNavigationDemandee, this, basculerNavigation);
     modules->addWidget(maquettes);
     modules->addWidget(vueCommandes);
@@ -355,20 +377,34 @@ MainWindow::MainWindow(QWidget *parent)
     connect(vueMachines, &MachinesModulePage::basculerNavigationDemandee, this, basculerNavigation);
     connect(vueMachines, &MachinesModulePage::deconnexionDemandee, this, &MainWindow::deconnexionDemandee);
 
-    const auto naviguer = [this, navs, vueCommandes, vueArticles, maquettes](int index, const QString &codeClient = {}) {
+    naviguerModule = [this, navs, vueCommandes, vueArticles, maquettes](int index, const QString &codeClient) {
+        if (!modulesAutorises.contains(index))
+            return;
         navs.at(index)->setChecked(true);
         vueCommandes->selectionnerNavigation(index);
         if (ui->stackPages->widget(index) == ui->pageCommandes)
             vueCommandes->afficherClients(codeClient);
         else if (ui->stackPages->widget(index) == ui->pageEmployes)
             vueEmployes->actualiser();
-        else if (ui->stackPages->widget(index) == ui->pageMaquettes)
+        else if (ui->stackPages->widget(index) == ui->pageMaquettes) {
             maquettes->rechargerEmployes();
+            maquettes->actualiserArticlesAssocies();
+        }
         else if (ui->stackPages->widget(index) == ui->pageArticles)
             vueArticles->actualiser();
-        if (ui->stackPages->widget(index) == ui->pageMachines)
+        if (ui->stackPages->widget(index) == ui->pageMachines) {
+            QString erreur;
+            if (!MachinesDatabase::open(&erreur)) {
+                QMessageBox::warning(this, tr("Préparation du module Machines"), erreur);
+                vueCommandes->selectionnerNavigation(ui->stackPages->currentIndex());
+                return;
+            }
             vueMachines->actualiser();
+        }
         ui->stackPages->setCurrentIndex(index);
+    };
+    const auto naviguer = [this](int index, const QString &codeClient = {}) {
+        naviguerModule(index, codeClient);
     };
     for (int i = 0; i < navs.size(); ++i)
         connect(navs[i], &QPushButton::clicked, this, [naviguer, i] { naviguer(i); });
@@ -414,6 +450,56 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::definirSession(const Employe &employe)
 {
+    const QString role = employe.poste.simplified().toCaseFolded();
+    const int clients = ui->stackPages->indexOf(ui->pageClients);
+    const int employes = ui->stackPages->indexOf(ui->pageEmployes);
+    const int commandes = ui->stackPages->indexOf(ui->pageCommandes);
+    const int maquettes = ui->stackPages->indexOf(ui->pageMaquettes);
+    const int machines = ui->stackPages->indexOf(ui->pageMachines);
+    const int articles = ui->stackPages->indexOf(ui->pageArticles);
+
+    int accueil = -1;
+    if (Employe::estAdministrateur(role)) {
+        modulesAutorises = {clients, employes, commandes, maquettes, machines, articles};
+        accueil = role == QStringLiteral("designer") ? maquettes :
+                  role == QStringLiteral("administrateur") ? clients : commandes;
+    } else if (role == QStringLiteral("responsable rh")) {
+        modulesAutorises = {employes, maquettes};
+        accueil = employes;
+    } else if (role == QStringLiteral("responsable client") || role == QStringLiteral("responsable clients")) {
+        modulesAutorises = {clients};
+        accueil = clients;
+    } else if (role == QStringLiteral("responsable machine") || role == QStringLiteral("responsable machines")) {
+        modulesAutorises = {machines};
+        accueil = machines;
+    } else if (role == QStringLiteral("responsable article") || role == QStringLiteral("responsable articles")) {
+        modulesAutorises = {articles};
+        accueil = articles;
+    }
+    if (auto *navigation = findChild<QWidget *>(QStringLiteral("navigationCommune"))) {
+        for (auto *bouton : navigation->findChildren<QPushButton *>()) {
+            const QVariant index = bouton->property("indexModule");
+            if (index.isValid())
+                bouton->setVisible(modulesAutorises.contains(index.toInt()));
+        }
+    }
+    ui->btnVoirCommandes->setVisible(modulesAutorises.contains(commandes));
+    ui->btnUser->setText(employe.prenom + QStringLiteral(" ") + employe.nom);
+    if (accueil == machines) {
+        QString erreur;
+        if (!MachinesDatabase::open(&erreur)) {
+            if (auto *modules = findChild<QStackedWidget *>(QStringLiteral("modulesCommuns")))
+                modules->hide();
+            QTimer::singleShot(0, this, [this, erreur] {
+                QMessageBox::warning(this, tr("Préparation du module Machines"), erreur);
+            });
+            accueil = -1;
+        }
+    }
+    if (accueil >= 0)
+        naviguerModule(accueil, {});
+    else if (auto *modules = findChild<QStackedWidget *>(QStringLiteral("modulesCommuns")))
+        modules->hide();
     vueEmployes->definirSession(employe);
     vueMachines->definirUtilisateur(employe.prenom + QStringLiteral(" ") + employe.nom);
 }
@@ -443,15 +529,13 @@ void MainWindow::updateBanner()
 
 void MainWindow::updateStatsLayout()
 {
-    // Les 3 cartes gardent les proportions d'origine (378 : 417 : 384, hauteur 186)
-    // et s'adaptent à la largeur de la page.
-    const int gap = ui->statsLayout->spacing();
-    const int w = ui->statsPanel->width();
-    const double k = double(w - 2 * gap) / (378 + 417 + 384);
-    if (k <= 0.1) return;
-    const int h = qRound(186 * k);
-    if (ui->statsPanel->height() != h)
-        ui->statsPanel->setFixedHeight(h);
+    const int largeur = ui->statsPanel->width();
+    const bool empiler = largeur < 930;
+    ui->statsLayout->setDirection(empiler ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+    const int hauteurCarte = qBound(230, largeur / 5, 290);
+    const int hauteur = empiler ? 3 * hauteurCarte + 2 * ui->statsLayout->spacing() : hauteurCarte;
+    if (ui->statsPanel->height() != hauteur)
+        ui->statsPanel->setFixedHeight(hauteur);
 }
 
 void MainWindow::updateStats()

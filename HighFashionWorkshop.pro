@@ -60,6 +60,8 @@ HEADERS += employes/src/employe.h employes/src/employespage.h employes/src/login
            articles/article.h articles/articlespage.h articles/articleswidgets.h articles/modulepage.h
 FORMS += employes/src/logindialog.ui articles/articlespage.ui
 RESOURCES += employes/employes.qrc articles/articles.qrc
+SOURCES += employes/src/faceconnexion.cpp
+HEADERS += employes/src/faceconnexion.h employes/src/contratcdd.h
 
 # Gestion Machines : version locale metiers, CRUD, PDF et Oracle commun.
 QT += svg

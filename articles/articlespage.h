@@ -19,5 +19,6 @@ private slots:
 private:
     void setImg(const QString&p);bool readForm(Article&a);void fill(const Article&a);void stats();
     Ui::ArticlesPage*ui;                 // généré depuis mainwindow.ui (Qt Designer)
+    QComboBox *maquettes = nullptr;
     QString img;QVector<Article> A;QVector<int> view;int cur=-1;
 };

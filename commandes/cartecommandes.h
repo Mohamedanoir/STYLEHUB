@@ -6,8 +6,11 @@
 #include <QNetworkAccessManager>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QPolygonF>
 #include <QSet>
 #include <QWidget>
+
+class QLabel;
 
 class CarteCommandes : public QWidget
 {
@@ -15,6 +18,7 @@ public:
     explicit CarteCommandes(QWidget *parent = nullptr);
     void actualiser(const QJsonArray &commandes);
     void localiserAtelier();
+    void afficherItineraire(double latitude, double longitude);
 
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -34,6 +38,9 @@ private:
     QHash<QString, QPainterPath> regions;
     QHash<QString, int> commandesParRegion;
     QJsonArray marqueurs;
+    QPolygonF itineraire;
+    QLabel *statutItineraire = nullptr;
+    quint64 numeroItineraire = 0;
     QPointF centre;
     QPointF dernierPoint;
     bool glissement = false;

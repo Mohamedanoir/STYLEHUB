@@ -1,6 +1,7 @@
 #include "../fashionovapdf.h"
 #include "commandespage.h"
 #include "cartecommandes.h"
+#include "../articles/article.h"
 
 #ifdef FASHIONOVA_WEBENGINE
 #include <QWebEnginePage>
@@ -35,6 +36,9 @@
 #include <QSqlRecord>
 #include <QSqlError>
 #include <QtMath>
+#include <QHelpEvent>
+#include <QToolTip>
+#include <cmath>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -597,7 +601,6 @@ CommandesPage::CommandesPage(QWidget *parent)
     btnWhatsAppFloating(nullptr),
     btnSmsFloating(nullptr),
     donutLabel(nullptr),
-    legendLayout(nullptr),
     donutAnim(nullptr),
     govBarChartLabel(nullptr),
     animCountLivree(0),
@@ -928,6 +931,7 @@ QWidget *CommandesPage::creerNavigation(QWidget *parent)
             }
         )");
         b->setCheckable(true);
+        b->setProperty("indexModule", i);
         btnGroup->addButton(b, i);
         if (i == 0) b->setChecked(true);
         ol->addWidget(b);
@@ -1183,20 +1187,15 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     connect(formStatusCombo, &QComboBox::currentTextChanged, this, &CommandesPage::recalculerDelaiLivraisonEstime);
 
     formArticleCombo = new QComboBox;
-    formArticleCombo->addItems({"Robe Élégance", "Veste Tailleur Luxe", "Lunettes Stylées", "Bijoux Dorés", "Chaussures de Soirée", "Sac Premium"});
+    formArticleCombo->setObjectName(QStringLiteral("catalogueArticlesCommandes"));
+    formArticleCombo->setPlaceholderText(tr("Choisir un article du catalogue"));
     fieldsLayout->addLayout(makeField("Article", formArticleCombo));
 
-    connect(formArticleCombo, &QComboBox::currentTextChanged, this, [this](const QString &art){
-        QString imgName = "prod_veste.png";
-        if (art.contains("Lunette", Qt::CaseInsensitive))    imgName = "prod_lunette.png";
-        else if (art.contains("Bijou", Qt::CaseInsensitive)) imgName = "prod_bijoux.png";
-        else if (art.contains("Chaus", Qt::CaseInsensitive)) imgName = "prod_chaussure.png";
-        else if (art.contains("Sac", Qt::CaseInsensitive))   imgName = "prod_sac.png";
-
-        QPixmap p(":/commandes/images/" + imgName);
-        if (!p.isNull() && formPreviewImage) {
-            formPreviewImage->setPixmap(p.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        }
+    connect(formArticleCombo, &QComboBox::currentIndexChanged, this, [this] {
+        if (!formPreviewImage)
+            return;
+        const QPixmap image(formArticleCombo->currentData(Qt::UserRole + 1).toString());
+        formPreviewImage->setPixmap(image.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     });
 
     formPaymentCombo = new QComboBox;
@@ -1649,7 +1648,11 @@ void CommandesPage::onResetOrderForm()
     if (comboWilaya && comboWilaya->count() > 0) comboWilaya->setCurrentIndex(0);
     formDateEdit->setDate(QDate::currentDate());
     formStatusCombo->setCurrentIndex(0);
-    if (formArticleCombo) formArticleCombo->setCurrentIndex(0);
+    if (formArticleCombo) {
+        articleHistorique.clear();
+        formArticleCombo->setPlaceholderText(tr("Choisir un article du catalogue"));
+        formArticleCombo->setCurrentIndex(-1);
+    }
     if (formPaymentCombo) formPaymentCombo->setCurrentIndex(0);
 
     if (idErrorLabel) idErrorLabel->hide();
@@ -1721,10 +1724,16 @@ void CommandesPage::onBtnAddClicked()
     QDate dateCmd = formDateEdit->date();
     QString status = formStatusCombo->currentText();
     QPair<double, double> geo = getCoordinatesFromAddress(wilaya, delegation, imada);
-    QString selectedArticle = formArticleCombo ? formArticleCombo->currentText() : "Robe Élégance";
+    const auto articleId = formArticleCombo->currentData().toString();
+    if (articleId.isEmpty()) {
+        QMessageBox::warning(this, tr("Article requis"), tr("Choisissez un article du catalogue."));
+        return;
+    }
+    const QString selectedArticle = formArticleCombo->currentText();
     QString selectedPayment = formPaymentCombo ? formPaymentCombo->currentText() : "Carte bancaire";
 
     CommandeAnwer cmd(id, client, name, dateCmd, status, montant, selectedArticle, "M", 1, selectedPayment, fullAddress, geo.first, geo.second, phone);
+    cmd.setArticleCatalogue(articleId);
 
     if (cmd.ajouter()) {
         emit commandesModifiees();
@@ -1787,10 +1796,12 @@ void CommandesPage::onBtnEditClicked()
     QDate dateCmd = formDateEdit->date();
     QString status = formStatusCombo->currentText();
     QPair<double, double> geo = getCoordinatesFromAddress(wilaya, delegation, imada);
-    QString selectedArticle = formArticleCombo ? formArticleCombo->currentText() : "Robe Élégance";
+    const QString selectedArticle = formArticleCombo->currentIndex() < 0
+        ? articleHistorique : formArticleCombo->currentText();
     QString selectedPayment = formPaymentCombo ? formPaymentCombo->currentText() : "Carte bancaire";
 
     CommandeAnwer cmd(id, client, name, dateCmd, status, montant, selectedArticle, "M", 1, selectedPayment, fullAddress, geo.first, geo.second, phone);
+    cmd.setArticleCatalogue(formArticleCombo->currentData().toString());
 
     if (cmd.modifier()) {
         emit commandesModifiees();
@@ -1899,13 +1910,13 @@ void CommandesPage::toggleSortOrders()
 
 void CommandesPage::afficherClients(const QString &codeClient)
 {
-    QSqlQuery articles("SELECT NOM_ARTICLE FROM ARTICLES ORDER BY NOM_ARTICLE");
-    while (articles.next()) {
-        const QString nom = articles.value(0).toString().trimmed();
-        if (!nom.isEmpty() && formArticleCombo->findText(nom) < 0)
-            formArticleCombo->addItem(nom);
+    const auto selection = formArticleCombo->currentData();
+    formArticleCombo->clear();
+    for (const auto &article : Article::afficher()) {
+        formArticleCombo->addItem(QIcon(article.getImg()), article.getNom(), article.getId());
+        formArticleCombo->setItemData(formArticleCombo->count() - 1, article.getImg(), Qt::UserRole + 1);
     }
-    articles.finish();
+    formArticleCombo->setCurrentIndex(formArticleCombo->findData(selection));
     definirChoixSuppression(false);
     actualiserTableau();
     searchListe->clear();
@@ -2050,38 +2061,16 @@ void CommandesPage::recalculerStatistiquesEtDonut()
     if (kpiAtelierVal) kpiAtelierVal->setText(QString::number(animCountPrete));
     if (kpiMontantTotalVal) kpiMontantTotalVal->setText(QString("%1 DT").arg(QString::number(sommeMontants, 'f', 0)));
 
-    if (legendLayout) {
-        QLayoutItem *child;
-        while ((child = legendLayout->takeAt(0)) != nullptr) {
-            delete child->widget();
-            delete child;
-        }
-
-        double pctLiv = animTotalCmd > 0 ? (animCountLivree * 100.0 / animTotalCmd) : 0;
-        double pctEnc = animTotalCmd > 0 ? (animCountEnCours * 100.0 / animTotalCmd) : 0;
-        double pctPre = animTotalCmd > 0 ? (animCountPrete * 100.0 / animTotalCmd) : 0;
-
-        auto addLeg = [&](const QString &col, const QString &text, double val){
-            auto *lh = new QHBoxLayout;
-            auto *dot = new QLabel("●");
-            dot->setStyleSheet(QString("color:%1; font-size:12px;").arg(col));
-            auto *lt = new QLabel(text);
-            lt->setStyleSheet("font-size:11px; color:#475569;");
-            auto *lv = new QLabel(QString("<b>%1%</b>").arg(QString::number(val, 'f', 0)));
-            lv->setStyleSheet("font-size:11px; color:#0F172A;");
-            lh->addWidget(dot);
-            lh->addWidget(lt, 1);
-            lh->addWidget(lv);
-            legendLayout->addLayout(lh);
-        };
-
-        addLeg("#10B981", "Livrées", pctLiv);
-        addLeg("#F59E0B", "En cours", pctEnc);
-        addLeg("#2563EB", "Prêtes", pctPre);
+    const int quantites[] = {animCountLivree, animCountEnCours, animCountPrete};
+    for (int i = 0; i < 3; ++i) {
+        const double pct = animTotalCmd > 0 ? 100.0 * quantites[i] / animTotalCmd : 0;
+        if (auto *valeur = pourcentagesDonut[i])
+            valeur->setText(QStringLiteral("<b>%1 %</b>").arg(pct, 0, 'f', 0));
     }
 
     if (donutAnim) {
         donutAnim->stop();
+        dessinerDonut(0.0);
         donutAnim->start();
     } else {
         dessinerDonut(1.0);
@@ -2112,6 +2101,34 @@ void CommandesPage::recalculerStatistiquesEtDonut()
 void CommandesPage::onDonutAnimationStep(const QVariant &val)
 {
     dessinerDonut(val.toDouble());
+}
+
+bool CommandesPage::eventFilter(QObject *objet, QEvent *evenement)
+{
+    if (objet != donutLabel || evenement->type() != QEvent::ToolTip)
+        return QMainWindow::eventFilter(objet, evenement);
+
+    const auto *aide = static_cast<QHelpEvent *>(evenement);
+    const QPointF direction = QPointF(aide->pos()) - QPointF(65, 65);
+    const double rayon = std::hypot(direction.x(), direction.y());
+    if (animTotalCmd > 0 && rayon >= 46 && rayon <= 63) {
+        const double angle = std::fmod(qRadiansToDegrees(std::atan2(-direction.y(), direction.x())) + 270.0, 360.0);
+        const int quantites[] = {animCountLivree, animCountEnCours, animCountPrete};
+        const QString statuts[] = {tr("Livrées"), tr("En cours"), tr("Prêtes")};
+        double fin = 0.0;
+        const double progression = donutAnim ? donutAnim->currentValue().toDouble() : 1.0;
+        for (int i = 0; i < 3; ++i) {
+            const double part = double(quantites[i]) / animTotalCmd;
+            fin += 360.0 * progression * part;
+            if (angle < fin) {
+                QToolTip::showText(aide->globalPos(), tr("%1 · %2 commande(s) · %3 %")
+                    .arg(statuts[i]).arg(quantites[i]).arg(100.0 * part, 0, 'f', 0), donutLabel);
+                return true;
+            }
+        }
+    }
+    QToolTip::hideText();
+    return true;
 }
 
 // Donut 3D avec biseau volumétrique, ombre portée et relief
@@ -2208,9 +2225,12 @@ void CommandesPage::setupOrders()
                 "       TO_CHAR(c.DATE_COMMANDE, 'DD/MM/YYYY') AS DATE_COMMANDE, "
                 "       NVL(c.STATUT, 'En cours') AS STATUT, "
                 "       NVL(c.MONTANT_TOTAL, 0) AS MONTANT_TOTAL, "
-                 "       c.ARTICLE, c.MODE_PAIEMENT, c.LATITUDE, c.LONGITUDE "
+                "       COALESCE(a.NOM_ARTICLE, c.ARTICLE), c.MODE_PAIEMENT, c.LATITUDE, c.LONGITUDE, a.ID_ARTICLE "
                 "FROM COMMANDES c "
                 "LEFT JOIN CLIENTS cl ON c.ID_CLIENT = cl.ID_CLIENT "
+                "LEFT JOIN (SELECT ID_COMMANDE, MIN(ID_ARTICLE) AS ID_ARTICLE FROM CONTENIR "
+                "           GROUP BY ID_COMMANDE HAVING COUNT(*) = 1) l ON l.ID_COMMANDE = c.ID_COMMANDE "
+                "LEFT JOIN ARTICLES a ON a.ID_ARTICLE = l.ID_ARTICLE "
                 "ORDER BY c.ID_COMMANDE ASC");
 
     ordersTable->setRowCount(0);
@@ -2242,6 +2262,7 @@ void CommandesPage::setupOrders()
         idItem->setData(Qt::UserRole + 1, q.value(9));
         idItem->setData(Qt::UserRole + 2, q.value(10));
         idItem->setData(Qt::UserRole + 3, q.value(11));
+        idItem->setData(Qt::UserRole + 4, q.value(12).toString());
 
         QString imgName = "prod_veste.png";
         if (article.contains("Bijou", Qt::CaseInsensitive))        imgName = "prod_bijoux.png";
@@ -2250,7 +2271,10 @@ void CommandesPage::setupOrders()
         else if (article.contains("Sac", Qt::CaseInsensitive))      imgName = "prod_sac.png";
         else if (article.contains("Veste", Qt::CaseInsensitive))   imgName = "prod_veste.png";
 
-        QPixmap pm(":/commandes/images/" + imgName);
+        const int articleIndex = formArticleCombo->findData(idItem->data(Qt::UserRole + 4));
+        const QPixmap pm(articleIndex >= 0
+            ? formArticleCombo->itemData(articleIndex, Qt::UserRole + 1).toString()
+            : ":/commandes/images/" + imgName);
         if (!pm.isNull()) idItem->setIcon(QIcon(pm.scaled(22, 22, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
 
         QFont fId("Segoe UI");
@@ -2720,11 +2744,26 @@ QWidget* CommandesPage::makeBottomPanel()
 
     auto *donutContent = new QHBoxLayout;
     donutLabel = new QLabel;
+    donutLabel->setObjectName(QStringLiteral("donutCommandes"));
+    donutLabel->setAccessibleName(tr("Répartition des commandes par statut"));
+    donutLabel->installEventFilter(this);
     donutLabel->setFixedSize(130, 130);
     donutContent->addWidget(donutLabel);
 
-    legendLayout = new QVBoxLayout;
+    auto *legendLayout = new QVBoxLayout;
     legendLayout->setSpacing(4);
+    const QString couleurs[] = {"#10B981", "#F59E0B", "#2563EB"};
+    const QString statuts[] = {tr("Livrées"), tr("En cours"), tr("Prêtes")};
+    for (int i = 0; i < 3; ++i) {
+        auto *ligne = new QHBoxLayout;
+        auto *point = new QLabel(QStringLiteral("●"));
+        point->setStyleSheet(QString("color:%1; font-size:12px;").arg(couleurs[i]));
+        ligne->addWidget(point);
+        ligne->addWidget(new QLabel(statuts[i]), 1);
+        pourcentagesDonut[i] = new QLabel(QStringLiteral("0 %"));
+        ligne->addWidget(pourcentagesDonut[i]);
+        legendLayout->addLayout(ligne);
+    }
     donutContent->addLayout(legendLayout, 1);
     dv->addLayout(donutContent);
 
@@ -3188,7 +3227,13 @@ void CommandesPage::updateDetails(int row)
     const QString paymentMode = commande->data(Qt::UserRole + 1).toString();
     currentSelectedPhone = phone;
 
-    if (formArticleCombo) formArticleCombo->setCurrentText(articleName);
+    if (formArticleCombo) {
+        const int index = formArticleCombo->findData(commande->data(Qt::UserRole + 4));
+        articleHistorique = index < 0 ? articleName : QString();
+        formArticleCombo->setPlaceholderText(articleHistorique.isEmpty()
+            ? tr("Choisir un article du catalogue") : tr("Ancien article : %1").arg(articleHistorique));
+        formArticleCombo->setCurrentIndex(index);
+    }
     if (formPaymentCombo) formPaymentCombo->setCurrentText(paymentMode);
 
     QString imgName = "prod_veste.png";
@@ -3198,16 +3243,17 @@ void CommandesPage::updateDetails(int row)
     else if (articleName.contains("Sac", Qt::CaseInsensitive))      imgName = "prod_sac.png";
     else if (articleName.contains("Veste", Qt::CaseInsensitive))   imgName = "prod_veste.png";
 
-    QPixmap p(":/commandes/images/" + imgName);
-    if (!p.isNull()) {
-        detailProductImage->setPixmap(p.scaled(55, 55, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        if (formPreviewImage) formPreviewImage->setPixmap(p.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    }
+    const QPixmap p(commande->data(Qt::UserRole + 4).toString().isEmpty()
+        ? ":/commandes/images/" + imgName
+        : formArticleCombo->currentData(Qt::UserRole + 1).toString());
+    detailProductImage->setPixmap(p.scaled(55, 55, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    if (formPreviewImage)
+        formPreviewImage->setPixmap(p.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
     if (detailProdInfo) {
         detailProdInfo->setText(QString("<b style='font-size:12px; color:#0F172A;'>%1</b><br>"
                                         "<span style='color:#64748B; font-size:10.5px; line-height:16px;'>Taille : Standard &nbsp;|&nbsp; Quantité : 1</span>")
-                                    .arg(articleName));
+                                    .arg(articleName.toHtmlEscaped()));
     }
 
     detailClient->setText(QString("👤  Client : <b>%1</b> <span style='color:#64748B;'>(%2)</span>").arg(name, client));
@@ -3259,13 +3305,24 @@ void CommandesPage::centerMap()
 
 void CommandesPage::showSelectedRoute()
 {
+    if (selectedClientLat.isEmpty() || selectedClientLon.isEmpty()) {
+        QMessageBox::information(this, tr("Itinéraire"), tr("Sélectionnez d’abord une commande."));
+        return;
+    }
 #ifdef FASHIONOVA_WEBENGINE
     sendMapCommand(QString("showRoute(%1,%2);").arg(selectedClientLat, selectedClientLon));
+    QWidget *carte = mapView;
 #else
-    if (!selectedClientLat.isEmpty() && !selectedClientLon.isEmpty())
-        QDesktopServices::openUrl(QUrl(QString("https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=36.8333,10.2333;%1,%2")
-                                      .arg(selectedClientLat, selectedClientLon)));
+    if (carteIntegree)
+        carteIntegree->afficherItineraire(selectedClientLat.toDouble(), selectedClientLon.toDouble());
+    QWidget *carte = carteIntegree;
 #endif
+    for (auto *parent = carte ? carte->parentWidget() : nullptr; parent; parent = parent->parentWidget()) {
+        if (auto *defilement = qobject_cast<QScrollArea *>(parent)) {
+            defilement->ensureWidgetVisible(carte, 0, 12);
+            break;
+        }
+    }
 }
 
 void CommandesPage::initAIAgent()

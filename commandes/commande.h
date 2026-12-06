@@ -32,6 +32,7 @@ public:
 
     static QString idOracle(const QString &id);
     static QString idAffiche(const QString &id);
+    void setArticleCatalogue(const QString &id) { idArticleCatalogue = id; }
 
     // Méthodes CRUD
     bool ajouter();
@@ -47,6 +48,7 @@ private:
     QString statut;
     double montant;
     QString article;
+    QString idArticleCatalogue;
     QString taille;
     int quantite;
     QString modePaiement;
@@ -54,6 +56,7 @@ private:
     double latitude;
     double longitude;
     QString telephone;
+    bool enregistrerArticleCatalogue() const;
 };
 
 #endif // COMMANDE_H

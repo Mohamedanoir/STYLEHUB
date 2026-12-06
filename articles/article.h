@@ -22,6 +22,8 @@ public:
     QString getDesc() const { return desc; }
     int     getDem()  const { return dem; }
     QString getImg()  const { return img; }
+    QString getMaquetteId() const { return maquetteId; }
+    void setMaquetteId(const QString &valeur) { maquetteId = valeur; }
 
     // Setters
     void setId(const QString &v)   { id = v; }
@@ -37,7 +39,7 @@ public:
 
     // CRUD
     bool ajouter();                              // Create
-    static QVector<Article> afficher();          // Read
+    static QVector<Article> afficher(const QString &maquetteId = {});
     bool modifier();                             // Update (selon l'id de l'objet)
     static bool supprimer(const QString &id);    // Delete
     static bool existe(const QString &id);       // vérifie l'unicité de l'ID
@@ -50,4 +52,5 @@ private:
     QString st, desc;
     int     dem  = 0;
     QString img;
+    QString maquetteId;
 };

@@ -100,6 +100,10 @@ CarteCommandes::CarteCommandes(QWidget *parent)
     credit->setOpenExternalLinks(true);
     credit->setStyleSheet("background:white; color:#082849; padding:2px 4px;");
     layout->addWidget(credit, 0, 1, Qt::AlignRight | Qt::AlignTop);
+    statutItineraire = new QLabel(this);
+    statutItineraire->setStyleSheet("background:white; color:#082849; padding:4px 7px;");
+    statutItineraire->hide();
+    layout->addWidget(statutItineraire, 1, 1, Qt::AlignRight | Qt::AlignTop);
 }
 
 void CarteCommandes::actualiser(const QJsonArray &commandes)
@@ -119,6 +123,49 @@ void CarteCommandes::localiserAtelier()
     zoom = 11;
     centre = projeter(36.8333, 10.2333) * (1 << zoom);
     update();
+}
+
+void CarteCommandes::afficherItineraire(double latitude, double longitude)
+{
+    const auto numero = ++numeroItineraire;
+    itineraire.clear();
+    statutItineraire->setText(tr("Calcul de l’itinéraire…"));
+    statutItineraire->show();
+    update();
+
+    const auto url = QStringLiteral("https://router.project-osrm.org/route/v1/driving/"
+                                    "10.2333,36.8333;%1,%2?overview=full&geometries=geojson")
+        .arg(longitude, 0, 'f', 6).arg(latitude, 0, 'f', 6);
+    QNetworkRequest requete{QUrl(url)};
+    requete.setTransferTimeout(15000);
+    requete.setRawHeader("User-Agent", "STYLEHUB-FashioNova/1.0");
+    auto *reponse = reseau.get(requete);
+    connect(reponse, &QNetworkReply::finished, this, [this, reponse, numero] {
+        reponse->deleteLater();
+        if (numero != numeroItineraire)
+            return;
+        const auto trajet = QJsonDocument::fromJson(reponse->readAll()).object()
+            .value("routes").toArray().at(0).toObject();
+        const auto coords = trajet.value("geometry").toObject().value("coordinates").toArray();
+        if (reponse->error() != QNetworkReply::NoError || coords.size() < 2) {
+            statutItineraire->setText(tr("Itinéraire routier indisponible"));
+            return;
+        }
+        for (const auto &coordonnee : coords) {
+            const auto point = coordonnee.toArray();
+            itineraire.append(projeter(point.at(1).toDouble(), point.at(0).toDouble()));
+        }
+        const auto limites = itineraire.boundingRect();
+        zoom = 14;
+        while (zoom > 5 && (limites.width() * (1 << zoom) > width() - 90
+                            || limites.height() * (1 << zoom) > height() - 90))
+            --zoom;
+        centre = limites.center() * (1 << zoom);
+        statutItineraire->setText(tr("%1 km · %2 min")
+            .arg(trajet.value("distance").toDouble() / 1000, 0, 'f', 1)
+            .arg(qRound(trajet.value("duration").toDouble() / 60)));
+        update();
+    });
 }
 
 void CarteCommandes::chargerTuile(const QString &cle)
@@ -189,6 +236,17 @@ void CarteCommandes::paintEvent(QPaintEvent *)
         peintre.drawPath(it.value());
     }
     peintre.restore();
+
+    if (!itineraire.isEmpty()) {
+        QPolygonF trace;
+        trace.reserve(itineraire.size());
+        for (const auto &point : itineraire)
+            trace.append(point * dimension - origine);
+        peintre.setPen(QPen(Qt::white, 8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        peintre.drawPolyline(trace);
+        peintre.setPen(QPen(QColor("#1565c0"), 5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        peintre.drawPolyline(trace);
+    }
 
     auto marqueur = [&](double latitude, double longitude, const QColor &couleur) {
         const auto point = projeter(latitude, longitude) * dimension - origine;
