@@ -16,6 +16,7 @@ public:
     int telechargementsContrat = 0;
 
     QString code() const;
+    QString identifiantConnexion() const;
     static bool estAdministrateur(const QString &poste);
 
     static bool authentifier(const QString &identifiant,

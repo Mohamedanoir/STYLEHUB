@@ -1,4 +1,5 @@
 #include "../../fashionovapdf.h"
+#include "../../statistiquesstyle.h"
 #include "employespage.h"
 #include "contratcdd.h"
 #include <QFile>
@@ -55,8 +56,9 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         const int gap = 12, cardW = (width() - 2 * gap) / 3;
         const QColor navy("#0B3B67");
-        const QList<QColor> colors = {QColor("#0B3B67"), QColor("#3E96D2"), QColor("#8BD0E8"),
-                                      QColor("#E6A84E"), QColor("#7892AF"), QColor("#795A8E")};
+        const QList<QColor> colors = {StatistiquesStyle::couleur(0), StatistiquesStyle::couleur(1),
+            StatistiquesStyle::couleur(2), StatistiquesStyle::couleur(3),
+            StatistiquesStyle::couleur(4), StatistiquesStyle::couleur(5)};
         for (int i = 0; i < 3; ++i) {
             p.setBrush(Qt::white); p.setPen(QColor("#E6DDD0"));
             p.drawRoundedRect(i * (cardW + gap), 0, cardW, height(), 10, 10);
@@ -320,7 +322,7 @@ void EmployesPage::actualiser()
         updateStats();
     }
 }
-void EmployesPage::updateStats(){m_stats->update();m_stats->repaint();}
+void EmployesPage::updateStats(){StatistiquesStyle::animer(m_stats);m_stats->update();}
 int EmployesPage::selectedIndex()const{
     auto findEmployee=[this](const QString &id){for(int i=0;i<m_employees.size();++i)if(m_employees[i].code()==id)return i;return -1;};
     const auto ranges=m_table->selectedRanges();

@@ -1,6 +1,8 @@
 QT += widgets sql multimedia
 
 CONFIG += c++17
+# Les vidéos de Maquettes alourdissent le C++ généré par rcc en mode standard.
+win32-g++: CONFIG += resources_big
 TEMPLATE = app
 TARGET = HighFashionWorkshop
 
@@ -62,6 +64,8 @@ FORMS += employes/src/logindialog.ui articles/articlespage.ui
 RESOURCES += employes/employes.qrc articles/articles.qrc
 SOURCES += employes/src/faceconnexion.cpp
 HEADERS += employes/src/faceconnexion.h employes/src/contratcdd.h
+SOURCES += employes/src/voixconnexion.cpp
+HEADERS += employes/src/voixconnexion.h
 
 # Gestion Machines : version locale metiers, CRUD, PDF et Oracle commun.
 QT += svg
@@ -72,3 +76,4 @@ FORMS += machines/src/machine.ui machines/forms/machinesdetailsdialog.ui
 RESOURCES += machines/machines.qrc
 
 HEADERS += $$PWD/fashionovapdf.h
+HEADERS += $$PWD/statistiquesstyle.h

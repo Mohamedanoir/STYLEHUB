@@ -382,13 +382,16 @@ MainWindow::MainWindow(QWidget *parent)
             return;
         navs.at(index)->setChecked(true);
         vueCommandes->selectionnerNavigation(index);
-        if (ui->stackPages->widget(index) == ui->pageCommandes)
+        if (ui->stackPages->widget(index) == ui->pageClients)
+            updateStats();
+        else if (ui->stackPages->widget(index) == ui->pageCommandes)
             vueCommandes->afficherClients(codeClient);
         else if (ui->stackPages->widget(index) == ui->pageEmployes)
             vueEmployes->actualiser();
         else if (ui->stackPages->widget(index) == ui->pageMaquettes) {
             maquettes->rechargerEmployes();
             maquettes->actualiserArticlesAssocies();
+            maquettes->rafraichirStatistiques();
         }
         else if (ui->stackPages->widget(index) == ui->pageArticles)
             vueArticles->actualiser();

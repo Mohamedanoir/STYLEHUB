@@ -3,6 +3,7 @@
 <file>assets/sidebar.png</file>
 <file alias="contrat-cdd-modele.pdf">assets/contrat-cdd-modele.pdf</file>
 <file alias="face_worker.py">src/face_worker.py</file>
+<file alias="voice_worker.py">src/voice_worker.py</file>
 <file>assets/banner.png</file>
 <file>assets/employee_photo.png</file>
 <file>assets/stats_reference.png</file>

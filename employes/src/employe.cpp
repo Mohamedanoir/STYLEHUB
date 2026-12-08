@@ -5,6 +5,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QStringList>
+#include <QRegularExpression>
 
 namespace {
 QString diagnostic(const QSqlError &error)
@@ -23,6 +24,17 @@ QString diagnostic(const QSqlError &error)
 QString Employe::code() const
 {
     return QString::number(id);
+}
+
+QString Employe::identifiantConnexion() const
+{
+    const auto normaliser = [](const QString &texte) {
+        return texte.trimmed().toCaseFolded().normalized(QString::NormalizationForm_D)
+            .remove(QRegularExpression(QStringLiteral("\\p{M}")))
+            .replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
+    };
+    return QStringLiteral("%1.%2 251fsh%3")
+        .arg(normaliser(nom), normaliser(prenom), QString::number(id).rightJustified(4, QLatin1Char('0')));
 }
 
 bool Employe::estAdministrateur(const QString &poste)
@@ -185,7 +197,10 @@ bool Employe::authentifier(const QString &identifiant,
                            Employe *employe,
                            QString *erreur)
 {
-    QString numero = identifiant.trimmed().toUpper();
+    const QString saisie = identifiant.simplified().toCaseFolded();
+    static const QRegularExpression formatCompose(QStringLiteral("^[a-z0-9-]+\\.[a-z0-9-]+ 251fsh([0-9]{4,})$"));
+    const auto compose = formatCompose.match(saisie);
+    QString numero = compose.hasMatch() ? compose.captured(1) : saisie.toUpper();
     if (numero.startsWith(QStringLiteral("EMP")))
         numero.remove(0, 3);
 
@@ -193,7 +208,7 @@ bool Employe::authentifier(const QString &identifiant,
     const qlonglong id = numero.toLongLong(&idValide);
     if (!idValide || id <= 0 || motDePasse.isEmpty()) {
         if (erreur)
-            *erreur = QStringLiteral("Saisissez un ID (ex. 1) et un mot de passe.");
+            *erreur = QStringLiteral("Saisissez votre identifiant de connexion et votre mot de passe.");
         return false;
     }
 
@@ -214,6 +229,17 @@ bool Employe::authentifier(const QString &identifiant,
         if (erreur)
             *erreur = QStringLiteral("ID employé ou mot de passe incorrect.");
         return false;
+    }
+    if (compose.hasMatch()) {
+        Employe compte;
+        compte.id = id;
+        compte.nom = query.value(1).toString();
+        compte.prenom = query.value(2).toString();
+        if (compte.identifiantConnexion() != saisie) {
+            if (erreur)
+                *erreur = QStringLiteral("Identifiant ou mot de passe incorrect.");
+            return false;
+        }
     }
 
     if (employe) {

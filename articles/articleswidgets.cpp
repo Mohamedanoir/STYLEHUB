@@ -1,4 +1,5 @@
 #include "articleswidgets.h"
+#include "../statistiquesstyle.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QLinearGradient>
@@ -10,13 +11,14 @@
 #include <algorithm>
 #include <cmath>
 
-static const QColor COL[5]={QColor("#0a2a4a"),QColor("#6fa3d8"),QColor("#b9d3ee"),QColor("#ecc98f"),QColor("#d9a566")};
+static const QColor COL[5]={StatistiquesStyle::couleur(0), StatistiquesStyle::couleur(1),
+    StatistiquesStyle::couleur(2), StatistiquesStyle::couleur(3), StatistiquesStyle::couleur(4)};
 static const QColor INK("#1d2a3a"),MUT("#6b7686");
 
 /* ---------- Graphiques ---------- */
 ChartWidget::ChartWidget(QWidget*p):QWidget(p){setMinimumHeight(100);}
 void ChartWidget::setMode(Mode m){mode=m;update();}
-void ChartWidget::setData(const QVector<QPair<QString,double>>&d){data=d;update();}
+void ChartWidget::setData(const QVector<QPair<QString,double>>&d){data=d;StatistiquesStyle::animer(this);update();}
 void ChartWidget::paintEvent(QPaintEvent*){
     QPainter p(this);p.setRenderHint(QPainter::Antialiasing);
     double sum=0,mx=1;for(auto&d:data){sum+=d.second;mx=std::max(mx,d.second);}
@@ -136,7 +138,10 @@ static QPixmap iconPix(int idx,const QColor&c){
         p.setCompositionMode(QPainter::CompositionMode_Clear);
         p.drawRoundedRect(QRectF(10.5,11,19,23),2,2);p.setCompositionMode(QPainter::CompositionMode_SourceOver);
         p.setBrush(c);p.drawRoundedRect(QRectF(13,3,14,8),2.5,2.5);   // pince
-        for(int i=0;i<3;++i)p.drawRoundedRect(QRectF(14,16+i*5.6,12,2.4),1.2,1.2);break;}
+        for (int i = 0; i < 3; ++i)
+            p.drawRoundedRect(QRectF(14, 16 + i * 5.6, 12, 2.4), 1.2, 1.2);
+        break;
+    }
     case 3:{ // Maquettes : buste de couture + pied
         QPainterPath b;b.moveTo(15,10);b.cubicTo(9,11,8,16,9,21);b.cubicTo(10,25,13,26,14,29);
         b.lineTo(26,29);b.cubicTo(27,26,30,25,31,21);b.cubicTo(32,16,31,11,25,10);b.closeSubpath();p.drawPath(b);

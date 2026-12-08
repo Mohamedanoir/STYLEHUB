@@ -1,4 +1,5 @@
 #include "machine.h"
+#include "../../statistiquesstyle.h"
 
 #include "machinesconnection.h"
 
@@ -188,6 +189,7 @@ void MachinesDonutChart::setData(const QVector<Slice> &slices, const QString &un
 {
     m_slices = slices;
     m_unit = unit;
+    StatistiquesStyle::animer(this);
     update();
 }
 
@@ -255,6 +257,7 @@ void PerformanceBars::setData(const QVector<Entry> &entries, const QString &summ
 {
     m_entries = entries;
     m_summary = summary;
+    StatistiquesStyle::animer(this);
     update();
 }
 
@@ -321,6 +324,7 @@ void PlanningList::setData(const QVector<Entry> &entries, const QString &summary
 {
     m_entries = entries;
     m_summary = summary;
+    StatistiquesStyle::animer(this);
     update();
 }
 
@@ -1179,7 +1183,7 @@ void MachinesPage::updateCharts()
     QVector<MachinesDonutChart::Slice> slices;
     for (const QString &t : typesMachine())
         if (count.value(t) > 0)
-            slices.append(MachinesDonutChart::Slice{ t, count.value(t), MachinesUI::typeColor(t) });
+            slices.append(MachinesDonutChart::Slice{ t, count.value(t), StatistiquesStyle::couleur(slices.size()) });
     ui->donutChart->setData(slices, QStringLiteral("machines"));
 
     // Les performances sont calculées à partir des trois attributs de la fiche machine.

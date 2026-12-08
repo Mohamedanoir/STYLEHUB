@@ -80,6 +80,7 @@ private slots:
     void onAiResponseReceived(QNetworkReply *reply);
 
     void actualiserTableau();
+    void afficherCommandeEnregistree(const QString &id);
     void filtrerTableau();
     void onDonutAnimationStep(const QVariant &val);
     void recalculerDelaiLivraisonEstime();

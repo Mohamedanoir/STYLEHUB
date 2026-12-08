@@ -8,6 +8,7 @@
 #include <QWebEngineSettings>
 #endif
 #include <QHeaderView>
+#include <QStatusBar>
 #include <QInputDialog>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
@@ -1306,14 +1307,14 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     tableHeader->addWidget(btnPdf);
     rightLayout->addLayout(tableHeader);
 
-    ordersTable = new QTableWidget(0, 9);
+    ordersTable = new QTableWidget(0, 10);
     ordersTable->setObjectName(QStringLiteral("tableGestionCommandes"));
-    ordersTable->setIconSize(QSize(22, 22));
-    ordersTable->setHorizontalHeaderLabels({" ", "ID", "Code", "Nom Client", "Téléphone", "Adresse", "Date", "Statut", "Montant"});
+    ordersTable->setIconSize(QSize(38, 38));
+    ordersTable->setHorizontalHeaderLabels({" ", "ID", "Code", "Nom Client", "Téléphone", "Adresse", "Date", "Statut", "Montant", "Article"});
     ordersTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     ordersTable->setSelectionMode(QAbstractItemView::SingleSelection);
     ordersTable->verticalHeader()->setVisible(false);
-    ordersTable->setFixedHeight(232);
+    ordersTable->setFixedHeight(318);
 
     ordersTable->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Fixed);
     ordersTable->setColumnWidth(0, 26);
@@ -1325,6 +1326,7 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     ordersTable->horizontalHeader()->setSectionResizeMode(6, QHeaderView::ResizeToContents);
     ordersTable->horizontalHeader()->setSectionResizeMode(7, QHeaderView::ResizeToContents);
     ordersTable->horizontalHeader()->setSectionResizeMode(8, QHeaderView::ResizeToContents);
+    ordersTable->horizontalHeader()->setSectionResizeMode(9, QHeaderView::ResizeToContents);
 
     connect(ordersTable, &QTableWidget::cellClicked, this, &CommandesPage::selectOrder);
     rightLayout->addWidget(ordersTable, 1);
@@ -1668,6 +1670,15 @@ void CommandesPage::onResetOrderForm()
 void CommandesPage::onBtnAddClicked()
 {
     QString id = formIdEdit->text().trimmed();
+    const auto *commandeActive = currentRowSelected >= 0 ? ordersTable->item(currentRowSelected, 1) : nullptr;
+    if (id.isEmpty() || (commandeActive && commandeActive->text() == id)) {
+        onBtnAutoGenerateIdClicked();
+        id = formIdEdit->text().trimmed();
+        if (id.isEmpty() || (commandeActive && commandeActive->text() == id)) {
+            QMessageBox::warning(this, tr("Identifiant indisponible"), tr("Impossible de générer l’identifiant de la nouvelle commande."));
+            return;
+        }
+    }
     QString client = formClientCodeEdit->text().trimmed();
     QString name = formClientNameEdit->text().trimmed();
     QString phone = formClientPhoneEdit->text().trimmed().remove(' ').remove('-').remove('.').remove('+');
@@ -1738,9 +1749,11 @@ void CommandesPage::onBtnAddClicked()
     if (cmd.ajouter()) {
         emit commandesModifiees();
 
-        QMessageBox::information(this, "Ajout réussi", QString("La commande <b>%1</b> a été enregistrée avec succès !").arg(id));
+        searchEdit->clear();
+        searchListe->clear();
         actualiserTableau();
-        onResetOrderForm();
+        afficherCommandeEnregistree(id);
+        statusBar()->showMessage(tr("Commande %1 ajoutée au tableau.").arg(id), 5000);
     } else {
         QMessageBox::critical(this, "Erreur", QString("Impossible d'ajouter la commande <b>%1</b>. Vérifiez le code client et le numéro de commande.").arg(id));
     }
@@ -1809,13 +1822,7 @@ void CommandesPage::onBtnEditClicked()
         QMessageBox::information(this, "Modification réussie", QString("La commande <b>%1</b> a été mise à jour avec succès !").arg(id));
         actualiserTableau();
 
-        for (int r = 0; r < ordersTable->rowCount(); ++r) {
-            if (ordersTable->item(r, 1) && ordersTable->item(r, 1)->text() == id) {
-                ordersTable->selectRow(r);
-                updateDetails(r);
-                break;
-            }
-        }
+        afficherCommandeEnregistree(id);
     } else {
         QMessageBox::critical(this, "Erreur", "Impossible de mettre à jour la commande.");
     }
@@ -1966,6 +1973,25 @@ void CommandesPage::actualiserTableau()
 {
     setupOrders();
     filtrerTableau();
+}
+
+void CommandesPage::afficherCommandeEnregistree(const QString &id)
+{
+    for (int ligne = 0; ligne < ordersTable->rowCount(); ++ligne) {
+        auto *item = ordersTable->item(ligne, 1);
+        if (item && CommandeAnwer::idOracle(item->text()) == CommandeAnwer::idOracle(id)) {
+            if (ordersTable->isRowHidden(ligne)) {
+                searchEdit->clear();
+                searchListe->clear();
+                pageCommandes = ligne / 6 + 1;
+                filtrerTableau();
+            }
+            ordersTable->selectRow(ligne);
+            ordersTable->scrollToItem(item);
+            updateDetails(ligne);
+            return;
+        }
+    }
 }
 
 void CommandesPage::rafraichirMarqueursCarte()
@@ -2275,7 +2301,9 @@ void CommandesPage::setupOrders()
         const QPixmap pm(articleIndex >= 0
             ? formArticleCombo->itemData(articleIndex, Qt::UserRole + 1).toString()
             : ":/commandes/images/" + imgName);
-        if (!pm.isNull()) idItem->setIcon(QIcon(pm.scaled(22, 22, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+        auto *articleItem = new QTableWidgetItem(article);
+        if (!pm.isNull()) articleItem->setIcon(QIcon(pm));
+        ordersTable->setItem(r, 9, articleItem);
 
         QFont fId("Segoe UI");
         fId.setPointSizeF(8.5);
@@ -2313,7 +2341,7 @@ void CommandesPage::setupOrders()
         amtItem->setFont(fAmt);
         ordersTable->setItem(r, 8, amtItem);
 
-        ordersTable->setRowHeight(r, 30);
+        ordersTable->setRowHeight(r, 44);
         r++;
     }
 
@@ -3021,7 +3049,7 @@ void CommandesPage::handleSendChatMessage()
 
     const QString apiKey = getApiKey();
     if (apiKey.isEmpty()) {
-        addChatMessage("Bot", tr("Configurez FASHIONOVA_GROQ_API_KEY pour les questions générales."), false);
+        addChatMessage("Bot", tr("Je peux répondre ici sur le catalogue et les commandes. Essaie « catalogue », « statistiques », « CMD-002 » ou « itinéraire CMD-002 »."), false);
         return;
     }
     QJsonObject userMsg;
@@ -3031,6 +3059,7 @@ void CommandesPage::handleSendChatMessage()
 
     QUrl apiUrl("https://api.groq.com/openai/v1/chat/completions");
     QNetworkRequest request(apiUrl);
+    request.setTransferTimeout(15000);
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
 
     QString authHeader = "Bearer " + apiKey;
@@ -3050,14 +3079,28 @@ void CommandesPage::handleSendChatMessage()
 QString CommandesPage::processChatbotQuery(const QString &query)
 {
     const QString raw = query.trimmed();
-    const QString q = raw.toLower();
+    const QString q = raw.toLower().normalized(QString::NormalizationForm_D)
+        .remove(QRegularExpression(QStringLiteral("\\p{M}")));
+
+    if (q == "bonjour" || q == "salut" || q == "aide")
+        return tr("Bonjour ! Demandez « catalogue », « statistiques », « CMD-002 » ou « itinéraire CMD-002 ».");
+    if (q == "catalogue" || q.contains("quels articles") || q.contains("liste des articles")) {
+        QStringList noms;
+        for (const auto &article : Article::afficher())
+            noms.append(article.getNom().toHtmlEscaped());
+        return noms.isEmpty() ? tr("Le catalogue est vide.")
+                              : tr("<b>Articles du catalogue</b><br>%1").arg(noms.join(QStringLiteral("<br>")));
+    }
+    if (q.contains("statistique") || q.contains("combien de commandes"))
+        return tr("<b>%1 commandes</b><br>%2 livrées · %3 en cours · %4 prêtes")
+            .arg(animTotalCmd).arg(animCountLivree).arg(animCountEnCours).arg(animCountPrete);
 
     if (q.contains("facture") || q.contains("pdf")) {
         generateInvoicePdf();
         return "📄 <b>Génération PDF :</b> La boîte de dialogue de facture officielle s'est ouverte pour la commande sélectionnée.";
     }
 
-    const QStringList modules = {"client", "employé", "commande", "maquette", "machine", "article"};
+    const QStringList modules = {"client", "employe", "commande", "maquette", "machine", "article"};
     for (int i = 0; i < modules.size(); ++i) {
         if ((q.contains("va sur") || q.contains("ouvre") || q.contains("page") || q.contains("module")) && q.contains(modules[i])) {
             {
@@ -3082,7 +3125,8 @@ QString CommandesPage::processChatbotQuery(const QString &query)
                     if (badge) {
                         if (newStatus.contains("livr")) newStatus = "Livrée";
                         else if (newStatus.contains("cours")) newStatus = "En cours";
-                        else newStatus = "Prête en atelier";
+                        else if (newStatus.contains("pret")) newStatus = "Prête en atelier";
+                        else return tr("Statuts pris en charge : Livrée, En cours et Prête en atelier.");
 
                         QSqlQuery qUpdate;
                         qUpdate.prepare("UPDATE COMMANDES SET STATUT = :st WHERE ID_COMMANDE = :id");
