@@ -75,18 +75,6 @@ static QString fichierVideoValidee(const QString &nom)
     return QFileInfo::exists(fichier) ? fichier : QString();
 }
 
-static QString nomFichierType(const QString &type)
-{
-    const QString t = type.trimmed().toLower();
-    if (t.contains("robe"))     return "robe";
-    if (t.contains("veste"))    return "veste";
-    if (t.contains("jupe"))     return "jupe";
-    if (t.contains("pantalon")) return "pantalon";
-    if (t.contains("shirt"))    return "t_shirt";
-    if (t.contains("chapeau"))  return "chapeau";
-    if (t.contains("chemise"))  return "chemise_homme";
-    return "";
-}
 
 // Valeur d'une liste déroulante : "" si « Aucun » (1re ligne) est sélectionné
 static QString valeurChoisie(const QComboBox *combo)
@@ -106,7 +94,7 @@ MaquettesPage::MaquettesPage(QWidget *parent) : QMainWindow(parent), ui(new Ui::
     // Pour un nouveau type : images/<nom>_avant.png, <nom>_vignette1.png, <nom>_vignette2.png
     // dans resources.qrc + la vidéo images/<nom>_validee.mp4 (ex : pantalon_avant.png, pantalon_validee.mp4).
     for (const QString &type : Maquette::types()) {
-        const QString n = nomFichierType(type);
+        const QString n = Maquette::nomFichierType(type);
         if (n.isEmpty() || !QFileInfo::exists(":/maquettes/images/" + n + "_avant.png")) continue;
         m_imgAvant[n] = QPixmap(":/maquettes/images/" + n + "_avant.png");
 
@@ -585,7 +573,7 @@ void MaquettesPage::appliquerStyle()
 // ============================================================================
 QString MaquettesPage::nomImage(const QString &type) const
 {
-    const QString n = nomFichierType(type);
+    const QString n = Maquette::nomFichierType(type);
     return m_imgAvant.contains(n) ? n : QString();   // "" si ce type n'a pas d'image
 }
 

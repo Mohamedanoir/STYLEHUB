@@ -861,3 +861,16 @@ void Maquette::incrementerVues(const QString &id)
     if (!q.exec())
         qDebug() << "Erreur Oracle VUES :" << q.lastError().text();
 }
+
+QString Maquette::nomFichierType(const QString &type)
+{
+    const QString t = type.trimmed().toLower();
+    if (t.contains("robe"))     return "robe";
+    if (t.contains("veste"))    return "veste";
+    if (t.contains("jupe"))     return "jupe";
+    if (t.contains("pantalon")) return "pantalon";
+    if (t.contains("shirt"))    return "t_shirt";
+    if (t.contains("chapeau"))  return "chapeau";
+    if (t.contains("chemise"))  return "chemise_homme";
+    return "";
+}

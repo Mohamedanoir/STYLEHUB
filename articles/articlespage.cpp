@@ -23,19 +23,22 @@ static QIcon thumb(const QString&p){
         ic=QIcon(pm.copy((pm.width()-46)/2,(pm.height()-46)/2,46,46));}
     cache[p]=ic;return ic;}
 
-// Galerie d'images : affiche les images de l'application (articles.qrc -> :/articles/images) sous forme de miniatures.
-// Aucune base de données n'est nécessaire. Le bouton « Parcourir… » permet de prendre une image ailleurs sur le PC.
+// La galerie partage les aperçus de type avec le module Maquettes.
 static QString pickImage(QWidget*parent){
     QDialog d(parent);d.setWindowTitle("Choisir l'image de l'article");d.resize(720,480);
     auto*lay=new QVBoxLayout(&d);
     auto*lst=new QListWidget;
     lst->setViewMode(QListView::IconMode);lst->setIconSize(QSize(120,120));lst->setResizeMode(QListView::Adjust);
     lst->setMovement(QListView::Static);lst->setSpacing(10);lst->setSelectionMode(QAbstractItemView::SingleSelection);
-    const QStringList fl=QDir(":/articles/images").entryList({"*.png","*.jpg","*.jpeg","*.bmp","*.webp"},QDir::Files,QDir::Name);
-    for(const QString&n:fl){
-        QString p=":/articles/images/"+n;
-        auto*it=new QListWidgetItem(QIcon(p),QFileInfo(n).baseName());
-        it->setData(Qt::UserRole,p);lst->addItem(it);}
+    for (const QString &type : Maquette::types()) {
+        const auto chemin = QStringLiteral(":/maquettes/images/%1_avant.png")
+            .arg(Maquette::nomFichierType(type));
+        const QIcon image(chemin);
+        if (image.isNull())
+            continue;
+        auto *item = new QListWidgetItem(image, type, lst);
+        item->setData(Qt::UserRole, chemin);
+    }
     lay->addWidget(lst,1);
     auto*bb=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel);
     auto*br=bb->addButton("Parcourir…",QDialogButtonBox::ActionRole);

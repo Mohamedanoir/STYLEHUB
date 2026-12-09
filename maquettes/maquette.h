@@ -153,6 +153,7 @@ public:
     // Valeurs autorisées (identiques aux listes déroulantes de mainwindow.ui,
     // où la 1re ligne « Aucun » veut dire « rien de choisi »)
     static QStringList types()   { return {"Robe", "Veste", "Jupe", "Pantalon", "T-shirt", "Chapeau", "Chemise homme"}; }
+    static QString nomFichierType(const QString &type);
     static QStringList statuts() { return {"En cours", "Validée"}; }   // « En attente » n'est plus proposé
     static QStringList tailles() { return {"XS", "S", "M", "L", "XL"}; }
 
