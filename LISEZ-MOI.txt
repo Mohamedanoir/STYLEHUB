@@ -78,6 +78,9 @@ et face_recognition_sface_2021dec.onnx. Installer opencv-python-headless 4.12
 dans l'environnement Python choisi, ou dans face/packages si le Python
 portable est configure pour utiliser ce dossier. Au besoin definir
 FASHIONOVA_FACE_PYTHON avec le chemin vers python.exe.
+Dans Qt Creator, FASHIONOVA_FACE_DIR peut indiquer un dossier face deja
+configure, depuis l'environnement d'execution du projet. L'apercu camera
+s'ouvre aussi pendant le chargement du moteur de reconnaissance.
 
 Dans le login saisir son ID et son mot de passe, puis choisir Enregistrer mon
 visage. La capture enregistre une image temoin et son descripteur dans Oracle.

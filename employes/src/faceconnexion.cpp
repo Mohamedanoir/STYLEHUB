@@ -145,16 +145,20 @@ public:
         connect(&m_camera, &QCamera::errorOccurred, this,
                 [this](QCamera::Error, const QString &erreur) { m_statut->setText(erreur); });
         connect(&m_video, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame &frame) {
-            if (!m_ready || m_attente || (m_intervalle.isValid() && m_intervalle.elapsed() < 180))
+            if (m_attente || (m_intervalle.isValid() && m_intervalle.elapsed() < 180))
                 return;
             m_frame = frame.toImage().scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation);
             if (m_frame.isNull())
                 return;
+            m_intervalle.start();
+            if (!m_ready) {
+                afficher({}, QColor("#dc3535"));
+                return;
+            }
             QBuffer buffer;
             buffer.open(QIODevice::WriteOnly);
             if (!m_frame.save(&buffer, "JPEG", 82))
                 return;
-            m_intervalle.start();
             m_attente = true;
             m_worker.write(buffer.data().toBase64() + '\n');
         });
@@ -184,7 +188,9 @@ public:
             m_statut->setText(tr("Aucune caméra détectée. Vérifiez sa connexion et les autorisations Windows."));
             return false;
         }
-        const QDir dossier(QCoreApplication::applicationDirPath() + "/face");
+        m_camera.start();
+        const QDir dossier(qEnvironmentVariable("FASHIONOVA_FACE_DIR",
+            QCoreApplication::applicationDirPath() + "/face"));
         QString python = qEnvironmentVariable("FASHIONOVA_FACE_PYTHON");
         if (python.isEmpty() && dossier.exists("python/python.exe"))
             python = dossier.filePath("python/python.exe");
@@ -224,8 +230,8 @@ private:
     void moteurIndisponible()
     {
         m_ready = false;
-        m_camera.stop();
-        m_statut->setText(tr("Le moteur Face ID est indisponible. Vérifiez Python, OpenCV et les modèles."));
+        m_attente = false;
+        m_statut->setText(tr("Aperçu caméra. Pour activer la reconnaissance, configurez Python, OpenCV et les modèles Face ID."));
     }
 
     void afficher(const QJsonArray &box, const QColor &couleur)
@@ -258,7 +264,6 @@ private:
         if (etat == QStringLiteral("ready")) {
             m_ready = true;
             afficher({}, QColor("#dc3535"));
-            m_camera.start();
             m_statut->setText(tr("Regardez la caméra, un seul visage à la fois."));
             return;
         }
