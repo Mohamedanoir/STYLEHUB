@@ -13,7 +13,7 @@ Qt WebEngine est facultatif : MinGW utilise la carte Qt integree.
 Ctrl+B compile le projet en mode Debug. Ctrl+R lance l'application. Les
 reglages Qt Creator et les fichiers de compilation sont crees localement.
 Le lancement demande la configuration Oracle ODBC decrite ci-dessous. Les
-moteurs et les modeles Face ID et voix sont requis pour ces modes de connexion.
+modeles Face ID sont requis pour la reconnaissance faciale.
 
 Le menu lateral donne acces aux modules Clients, Maquettes, Commandes,
 Employes, Articles et Machines.
@@ -87,15 +87,3 @@ visage. La capture enregistre une image temoin et son descripteur dans Oracle.
 Pour se connecter ensuite, choisir Connexion par visage et suivre l'invite de
 mouvement, puis revenir de face. Le seuil de comparaison est une similarite
 cosinus de 0,55 avec une marge entre les deux meilleurs candidats.
-
-Connexion vocale
-----------------
-Executer migration_connexion_vocale.sql dans le schema Oracle. Installer Vosk
-0.3.45 dans voice/packages a cote de l'executable, puis y extraire les modeles
-vosk-model-small-fr-0.22 et vosk-model-spk-0.4. Utiliser Python 3.12, fourni
-par le dossier face/python ou indique dans FASHIONOVA_VOICE_PYTHON.
-
-L'identifiant compose est nom.prenom suivi d'une espace et du code employe
-alphanumerique, par exemple dupont.alex 251fsh0001. A la premiere inscription
-vocale, saisir cet identifiant et le mot de passe, puis lire la phrase affichee.
-Une connexion vocale suivante demande l'identifiant et une nouvelle phrase.

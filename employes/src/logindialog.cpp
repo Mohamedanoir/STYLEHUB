@@ -1,6 +1,5 @@
 #include "logindialog.h"
 #include "faceconnexion.h"
-#include "voixconnexion.h"
 #include "ui_logindialog.h"
 
 #include <QFile>
@@ -93,38 +92,6 @@ LoginDialog::LoginDialog(QWidget *parent)
         actionsVisage->addWidget(bouton);
     }
     ui->formLayout->insertLayout(ui->formLayout->indexOf(ui->btnConnecter) + 1, actionsVisage);
-    auto *actionsVoix = new QHBoxLayout;
-    auto *voix = new QPushButton(tr("Connexion par voix"), this);
-    auto *enregistrerVoix = new QPushButton(tr("Enregistrer ma voix"), this);
-    for (auto *bouton : {voix, enregistrerVoix}) {
-        bouton->setAutoDefault(false);
-        bouton->setStyleSheet(face->styleSheet());
-        actionsVoix->addWidget(bouton);
-    }
-    ui->formLayout->insertLayout(ui->formLayout->indexOf(ui->btnConnecter) + 2, actionsVoix);
-    connect(voix, &QPushButton::clicked, this, [this] {
-        const auto identifiant = ui->loginEdit->text().simplified().toCaseFolded();
-        for (const auto &employe : Employe::afficher()) {
-            if (identifiant == employe.identifiantConnexion() || identifiant == employe.code()) {
-                if (verifierRole(employe) && verifierVoix(this, employe, false))
-                    activerConnexion(employe);
-                return;
-            }
-        }
-        QMessageBox::warning(this, tr("Connexion vocale"), tr("Saisissez l’identifiant de votre compte."));
-    });
-    connect(enregistrerVoix, &QPushButton::clicked, this, [this] {
-        Employe employe;
-        QString erreur;
-        if (!Employe::authentifier(ui->loginEdit->text(), ui->motDePasseEdit->text(), &employe, &erreur)) {
-            QMessageBox::warning(this, tr("Enregistrer ma voix"), erreur);
-            return;
-        }
-        if (verifierRole(employe) && verifierVoix(this, employe, true)) {
-            ui->motDePasseEdit->clear();
-            QMessageBox::information(this, tr("Connexion vocale"), tr("Votre voix témoin a été enregistrée."));
-        }
-    });
     connect(face, &QPushButton::clicked, this, [this] {
         Employe employe;
         if (ouvrirConnexionVisage(this, &employe))

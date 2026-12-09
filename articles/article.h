@@ -13,6 +13,7 @@ public:
 
     // Getters
     QString getId()   const { return id; }
+    QString idAffiche() const { return id.isEmpty() ? id : id.rightJustified(2, QLatin1Char('0')); }
     QString getNom()  const { return nom; }
     QString getCat()  const { return cat; }
     double  getPrix() const { return prix; }

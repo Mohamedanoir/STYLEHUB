@@ -151,7 +151,7 @@ void MaquettesPage::actualiserArticlesAssocies()
         return;
     QStringList noms;
     for (const auto &article : Article::afficher(id))
-        noms.append(QStringLiteral("%1 (%2)").arg(article.getNom(), article.getId()));
+        noms.append(QStringLiteral("%1 (%2)").arg(article.getNom(), article.idAffiche()));
     m_articlesAssocies->setText(noms.isEmpty() ? tr("Aucun article associé")
                                                : tr("Articles associés : %1").arg(noms.join(QStringLiteral(", "))));
 }

@@ -64,8 +64,6 @@ FORMS += employes/src/logindialog.ui articles/articlespage.ui
 RESOURCES += employes/employes.qrc articles/articles.qrc
 SOURCES += employes/src/faceconnexion.cpp
 HEADERS += employes/src/faceconnexion.h employes/src/contratcdd.h
-SOURCES += employes/src/voixconnexion.cpp
-HEADERS += employes/src/voixconnexion.h
 
 # Gestion Machines : version locale metiers, CRUD, PDF et Oracle commun.
 QT += svg

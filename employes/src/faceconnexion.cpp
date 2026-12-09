@@ -2,6 +2,8 @@
 
 #include <QBuffer>
 #include <QCamera>
+#include <QCameraDevice>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDir>
@@ -113,6 +115,37 @@ public:
     {
         setWindowTitle(m_inscrit ? tr("Enregistrer mon visage") : tr("Connexion par visage"));
         auto *layout = new QVBoxLayout(this);
+        auto *choixCamera = new QComboBox(this);
+        choixCamera->setAccessibleName(tr("Caméra"));
+        const auto cameras = QMediaDevices::videoInputs();
+        const auto estVirtuelle = [](const QCameraDevice &camera) {
+            const auto nom = camera.description().toCaseFolded();
+            return nom.contains("virtual") || nom.contains("virtuelle") || nom.contains("obs")
+                || nom.contains("droidcam") || nom.contains("manycam") || nom.contains("snap camera");
+        };
+        int selection = -1;
+        for (int i = 0; i < cameras.size(); ++i) {
+            choixCamera->addItem(cameras[i].description());
+            if (!estVirtuelle(cameras[i]) && (selection < 0 || cameras[i].isDefault()))
+                selection = i;
+        }
+        if (!cameras.isEmpty()) {
+            choixCamera->setCurrentIndex(qMax(0, selection));
+            m_camera.setCameraDevice(cameras.at(choixCamera->currentIndex()));
+            layout->addWidget(choixCamera);
+        }
+        connect(choixCamera, &QComboBox::currentIndexChanged, this, [this, cameras](int index) {
+            if (index < 0 || index >= cameras.size())
+                return;
+            m_camera.stop();
+            m_ignorerImage = m_attente;
+            m_candidat = 0;
+            m_image.clear();
+            m_frame = {};
+            afficher({}, QColor("#dc3535"));
+            m_camera.setCameraDevice(cameras.at(index));
+            m_camera.start();
+        });
         m_apercu = new QLabel(this);
         m_apercu->setFixedSize(560, 420);
         m_apercu->setAlignment(Qt::AlignCenter);
@@ -184,7 +217,7 @@ public:
 
     bool demarrer()
     {
-        if (QMediaDevices::defaultVideoInput().isNull()) {
+        if (m_camera.cameraDevice().isNull()) {
             m_statut->setText(tr("Aucune caméra détectée. Vérifiez sa connexion et les autorisations Windows."));
             return false;
         }
@@ -268,6 +301,10 @@ private:
             return;
         }
         m_attente = false;
+        if (m_ignorerImage) {
+            m_ignorerImage = false;
+            return;
+        }
         Visage visage{};
         const auto gabarit = resultat.value("descriptor").toString();
         if (etat != QStringLiteral("face") || !decoder(gabarit, visage)) {
@@ -335,6 +372,7 @@ private:
     double m_depart = 0;
     bool m_ready = false;
     bool m_attente = false;
+    bool m_ignorerImage = false;
     bool m_mouvementObserve = false;
     QLabel *m_apercu = nullptr;
     QLabel *m_statut = nullptr;

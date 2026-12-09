@@ -159,6 +159,7 @@ ArticlesPage::ArticlesPage(QWidget *parent):QMainWindow(parent),ui(new Ui::Artic
     ui->chBars->setMode(ChartWidget::Bars);
 
     maquettes = new QComboBox(this);
+    ui->eId->setPlaceholderText(tr("Deux chiffres, ex. 01"));
     ui->cCat->addItem(tr("Vêtements"));
     maquettes->setPlaceholderText(tr("Choisir la maquette associée"));
     ui->formLayout->insertRow(2, tr("Maquette"), maquettes);
@@ -216,7 +217,7 @@ void ArticlesPage::loadData(){
 
 void ArticlesPage::refresh(){
     QString q=ui->search->text().toLower();view.clear();
-    for(int i=0;i<A.size();++i){auto&a=A[i];if((a.getId()+a.getNom()+a.getCat()+a.getSt()+a.getDesc()).toLower().contains(q))view<<i;}
+    for(int i=0;i<A.size();++i){auto&a=A[i];if((a.idAffiche()+a.getNom()+a.getCat()+a.getSt()+a.getDesc()).toLower().contains(q))view<<i;}
     int k=ui->cSort->currentIndex();
     if(k>0)std::sort(view.begin(),view.end(),[&](int x,int y){auto&a=A[x];auto&b=A[y];
         switch(k){case 1:return a.getNom()<b.getNom();case 2:return a.getCat()<b.getCat();case 3:return a.getPrix()<b.getPrix();case 4:return a.getQte()<b.getQte();case 6:return a.getDem()>b.getDem();default:return a.getDate()<b.getDate();}});
@@ -224,7 +225,7 @@ void ArticlesPage::refresh(){
     for(int r=0;r<view.size();++r){
         auto&a=A[view[r]];
         QString niv=a.getDem()>=70?"Forte":a.getDem()>=40?"Moyenne":"Faible";
-        QStringList v{QString(),a.getId(),a.getNom(),a.getCat(),QString::number(a.getPrix(),'f',3)+" DT",QString::number(a.getQte()),QString("%1 · %2").arg(a.getDem()).arg(niv),a.getSt()};
+        QStringList v{QString(),a.idAffiche(),a.getNom(),a.getCat(),QString::number(a.getPrix(),'f',3)+" DT",QString::number(a.getQte()),QString("%1 · %2").arg(a.getDem()).arg(niv),a.getSt()};
         for(int c=0;c<8;++c){
             auto it=new QTableWidgetItem(v[c]);
             if(c==0){it->setIcon(thumb(a.getImg()));it->setTextAlignment(Qt::AlignCenter);if(a.getImg().isEmpty())it->setText("—");}
@@ -264,7 +265,7 @@ bool ArticlesPage::readForm(Article&a){
 }
 void ArticlesPage::fill(const Article&a){
     maquettes->setCurrentIndex(maquettes->findData(a.getMaquetteId()));
-    ui->eId->setText(a.getId());ui->eNom->setText(a.getNom());ui->cCat->setCurrentText(a.getCat());ui->sPrix->setValue(a.getPrix());ui->sQte->setValue(a.getQte());
+    ui->eId->setText(a.idAffiche());ui->eNom->setText(a.getNom());ui->cCat->setCurrentText(a.getCat());ui->sPrix->setValue(a.getPrix());ui->sQte->setValue(a.getQte());
     ui->dDate->setDate(a.getDate());ui->cSt->setCurrentText(a.getSt());ui->eDesc->setPlainText(a.getDesc());ui->sDem->setValue(a.getDem());setImg(a.getImg());
 }
 void ArticlesPage::setImg(const QString&p){
@@ -281,7 +282,14 @@ void ArticlesPage::onRow(){
     cur=view[s[0].row()];fill(A[cur]);
 }
 void ArticlesPage::onAdd(){
+    static const QRegularExpression deuxChiffres(QStringLiteral("^(?!00$)[0-9]{2}$"));
+    if (!deuxChiffres.match(ui->eId->text().trimmed()).hasMatch()) {
+        QMessageBox::warning(this, tr("ID article invalide"), tr("Saisissez un identifiant à deux chiffres, de 01 à 99."));
+        ui->eId->setFocus();
+        return;
+    }
     Article a;if(!readForm(a))return;
+    a.setId(QString::number(a.getId().toInt()));
     if(Article::existe(a.getId())){QMessageBox::warning(this,"Doublon","Cet ID existe déjà.");return;}
     if(img.isEmpty()){   // clic sur Ajouter -> on propose d'insérer l'image de l'article
         QString f=pickImage(this);
@@ -313,7 +321,7 @@ void ArticlesPage::exportPdf(){
     QString h="<h2 style='color:#0a2a4a'>Fashionova – Liste des articles</h2><table border='1' cellspacing='0' cellpadding='5' width='100%'>"
               "<tr bgcolor='#f1e4d3'><th>ID</th><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>Demande</th><th>Statut</th></tr>";
     for(int i:view){auto&a=A[i];h+=QString("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4 DT</td><td>%5</td><td>%6</td><td>%7</td></tr>")
-        .arg(a.getId(),a.getNom().toHtmlEscaped(),a.getCat()).arg(a.getPrix(),0,'f',3).arg(a.getQte()).arg(a.getDem()).arg(a.getSt());}
+        .arg(a.idAffiche(),a.getNom().toHtmlEscaped(),a.getCat()).arg(a.getPrix(),0,'f',3).arg(a.getQte()).arg(a.getDem()).arg(a.getSt());}
     h+="</table>";
     if (!FashionNovaPdf::write(path, QStringLiteral("GESTION DES ARTICLES - Liste des articles"), h, this)) return;
     statusBar()->showMessage("PDF exporté",3000);
