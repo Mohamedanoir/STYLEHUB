@@ -15,6 +15,13 @@ Contenu
 - BASE_COMMUNE.md : connexion, schema et transfert des anciennes donnees.
 - VALIDATION_S13.md : parcours de demonstration et limites connues.
 
+Interface harmonisee avec l'integration
+La presentation reprend la page Machines de STYLEHUB-integration-machines-apercu :
+menu commun de 208 px, meme image, memes icones et selection doree,
+barre de recherche, bandeau, cartes, tableau et statistiques.
+Le bouton menu replie la navigation. Dans ce module individuel, Deconnexion
+ferme la fenetre ; les autres modules du menu restent des pages reservees.
+
 Oracle
 Utiliser un pilote Oracle ODBC 64 bits, la source ODBC du groupe et le compte
 fashionova_user. La source est demandee au lancement puis memorisee ; le mot

@@ -1,21 +1,7 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
-  <property name="geometry">
-   <rect>
-    <x>0</x>
-    <y>0</y>
-    <width>1536</width>
-    <height>1000</height>
-   </rect>
-  </property>
-  <property name="minimumSize">
-   <size>
-    <width>1180</width>
-    <height>720</height>
-   </size>
-  </property>
   <property name="windowTitle">
    <string>FashioNova – Gestion des Machines</string>
   </property>
@@ -41,129 +27,113 @@
       <property name="frameShape">
        <enum>QFrame::NoFrame</enum>
       </property>
-      <property name="minimumSize">
-       <size>
-        <width>254</width>
-        <height>0</height>
-       </size>
-      </property>
-      <property name="maximumSize">
-       <size>
-        <width>254</width>
-        <height>16777215</height>
-       </size>
-      </property>
       <layout class="QVBoxLayout" name="sidebarLayout">
-       <property name="spacing">
-        <number>6</number>
-       </property>
-       <property name="leftMargin">
-        <number>16</number>
-       </property>
-       <property name="topMargin">
-        <number>12</number>
-       </property>
-       <property name="rightMargin">
-        <number>16</number>
-       </property>
-       <property name="bottomMargin">
-        <number>16</number>
-       </property>
-       <item>
-        <spacer name="spacerLogo">
-         <property name="orientation">
-          <enum>Qt::Vertical</enum>
-         </property>
-         <property name="sizeType">
-          <enum>QSizePolicy::Fixed</enum>
-         </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>20</width>
-           <height>178</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
        <item>
         <widget class="QPushButton" name="btnNavClients">
-         <property name="text">
-          <string>Gestion Clients</string>
-         </property>
          <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-          <size>
-           <width>26</width>
-           <height>26</height>
-          </size>
+          <cursorShape>PointingHandCursor</cursorShape>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
          <property name="autoExclusive">
           <bool>true</bool>
+         </property>
+         <property name="text">
+          <string>Clients</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>40</height>
+          </size>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btnNavEmployes">
-         <property name="text">
-          <string>Gestion Employés</string>
-         </property>
          <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-          <size>
-           <width>26</width>
-           <height>26</height>
-          </size>
+          <cursorShape>PointingHandCursor</cursorShape>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
          <property name="autoExclusive">
           <bool>true</bool>
+         </property>
+         <property name="text">
+          <string>Employés</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>40</height>
+          </size>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btnNavCommandes">
-         <property name="text">
-          <string>Gestion Commandes</string>
-         </property>
          <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-          <size>
-           <width>26</width>
-           <height>26</height>
-          </size>
+          <cursorShape>PointingHandCursor</cursorShape>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
          <property name="autoExclusive">
           <bool>true</bool>
+         </property>
+         <property name="text">
+          <string>Commandes</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>40</height>
+          </size>
          </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btnNavMaquettes">
-         <property name="text">
-          <string>Gestion Maquettes</string>
-         </property>
          <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-          <size>
-           <width>26</width>
-           <height>26</height>
-          </size>
+          <cursorShape>PointingHandCursor</cursorShape>
          </property>
          <property name="checkable">
           <bool>true</bool>
@@ -171,21 +141,33 @@
          <property name="autoExclusive">
           <bool>true</bool>
          </property>
+         <property name="text">
+          <string>Maquettes</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>40</height>
+          </size>
+         </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btnNavMachines">
-         <property name="text">
-          <string>Gestion Machines</string>
-         </property>
          <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-          <size>
-           <width>26</width>
-           <height>26</height>
-          </size>
+          <cursorShape>PointingHandCursor</cursorShape>
          </property>
          <property name="checkable">
           <bool>true</bool>
@@ -196,27 +178,60 @@
          <property name="checked">
           <bool>true</bool>
          </property>
+         <property name="text">
+          <string>Machines</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>40</height>
+          </size>
+         </property>
         </widget>
        </item>
        <item>
         <widget class="QPushButton" name="btnNavArticles">
-         <property name="text">
-          <string>Gestion Articles</string>
-         </property>
          <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-          <size>
-           <width>26</width>
-           <height>26</height>
-          </size>
+          <cursorShape>PointingHandCursor</cursorShape>
          </property>
          <property name="checkable">
           <bool>true</bool>
          </property>
          <property name="autoExclusive">
           <bool>true</bool>
+         </property>
+         <property name="text">
+          <string>Articles</string>
+         </property>
+         <property name="iconSize">
+          <size>
+           <width>20</width>
+           <height>20</height>
+          </size>
+         </property>
+         <property name="minimumSize">
+          <size>
+           <width>0</width>
+           <height>40</height>
+          </size>
+         </property>
+         <property name="maximumSize">
+          <size>
+           <width>16777215</width>
+           <height>40</height>
+          </size>
          </property>
         </widget>
        </item>
@@ -233,12 +248,39 @@
          </property>
         </spacer>
        </item>
+       <property name="leftMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>0</number>
+       </property>
+       <property name="topMargin">
+        <number>175</number>
+       </property>
+       <property name="bottomMargin">
+        <number>15</number>
+       </property>
+       <property name="spacing">
+        <number>6</number>
+       </property>
       </layout>
+      <property name="minimumSize">
+       <size>
+        <width>208</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>208</width>
+        <height>16777215</height>
+       </size>
+      </property>
      </widget>
     </item>
     <item>
      <widget class="QWidget" name="rightPane">
-      <layout class="QVBoxLayout" name="rightLayout" stretch="0,1">
+      <layout class="QVBoxLayout" name="rightLayout" stretch="0,1,0">
        <property name="spacing">
         <number>0</number>
        </property>
@@ -255,47 +297,44 @@
         <number>0</number>
        </property>
        <item>
-        <widget class="QFrame" name="topbar">
+        <widget class="QFrame" name="machinesTopbar">
          <property name="frameShape">
           <enum>QFrame::NoFrame</enum>
          </property>
-         <property name="minimumSize">
-          <size>
-           <width>0</width>
-           <height>62</height>
-          </size>
-         </property>
-         <property name="maximumSize">
-          <size>
-           <width>16777215</width>
-           <height>62</height>
-          </size>
-         </property>
-         <layout class="QHBoxLayout" name="topbarLayout" stretch="0,1,1,0,0,0,0">
-          <property name="spacing">
+         <layout class="QHBoxLayout" name="topbarLayout" stretch="0,1,0,0">
+          <property name="leftMargin">
            <number>16</number>
           </property>
-          <property name="leftMargin">
-           <number>22</number>
+          <property name="rightMargin">
+           <number>16</number>
           </property>
           <property name="topMargin">
-           <number>0</number>
-          </property>
-          <property name="rightMargin">
-           <number>26</number>
+           <number>12</number>
           </property>
           <property name="bottomMargin">
-           <number>0</number>
+           <number>12</number>
+          </property>
+          <property name="spacing">
+           <number>6</number>
           </property>
           <item>
-           <widget class="QToolButton" name="btnMenu">
+           <widget class="QPushButton" name="machinesMenu">
+            <property name="text">
+             <string>☰</string>
+            </property>
             <property name="cursor">
              <cursorShape>PointingHandCursor</cursorShape>
             </property>
-            <property name="iconSize">
+            <property name="minimumSize">
              <size>
-              <width>24</width>
-              <height>24</height>
+              <width>40</width>
+              <height>32</height>
+             </size>
+            </property>
+            <property name="maximumSize">
+             <size>
+              <width>40</width>
+              <height>32</height>
              </size>
             </property>
            </widget>
@@ -303,85 +342,26 @@
           <item>
            <widget class="QLineEdit" name="topSearch">
             <property name="placeholderText">
-             <string>Rechercher une machine par ID, nom, type...</string>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>260</width>
-              <height>0</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>540</width>
-              <height>16777215</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="spacerTop">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>0</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QToolButton" name="btnBell">
-            <property name="cursor">
-             <cursorShape>PointingHandCursor</cursorShape>
-            </property>
-            <property name="iconSize">
-             <size>
-              <width>26</width>
-              <height>26</height>
-             </size>
-            </property>
-            <property name="minimumSize">
-             <size>
-              <width>38</width>
-              <height>38</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>38</width>
-              <height>38</height>
-             </size>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QLabel" name="labelAvatar">
-            <property name="minimumSize">
-             <size>
-              <width>36</width>
-              <height>36</height>
-             </size>
-            </property>
-            <property name="maximumSize">
-             <size>
-              <width>36</width>
-              <height>36</height>
-             </size>
+             <string>Rechercher une machine par ID, nom ou type…</string>
             </property>
            </widget>
           </item>
           <item>
            <widget class="QLabel" name="userName">
             <property name="text">
-             <string>Designer</string>
+             <string>Gestion des Machines</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QLabel" name="labelChevron" />
+           <widget class="QPushButton" name="machinesLogout">
+            <property name="text">
+             <string>Déconnexion</string>
+            </property>
+            <property name="cursor">
+             <cursorShape>PointingHandCursor</cursorShape>
+            </property>
+           </widget>
           </item>
          </layout>
         </widget>
@@ -489,11 +469,35 @@ Module à intégrer dans l'application FashioNova.</string>
          </widget>
         </widget>
        </item>
+       <item>
+        <widget class="QLabel" name="statusMessage">
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+         <property name="margin">
+          <number>8</number>
+         </property>
+        </widget>
+       </item>
       </layout>
      </widget>
     </item>
    </layout>
   </widget>
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1540</width>
+    <height>960</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>960</width>
+    <height>640</height>
+   </size>
+  </property>
  </widget>
  <customwidgets>
   <customwidget>

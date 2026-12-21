@@ -31,5 +31,6 @@
     <file alias="icons/user.svg">resources/icons/user.svg</file>
     <file alias="icons/users.svg">resources/icons/users.svg</file>
     <file alias="icons/warn.svg">resources/icons/warn.svg</file>
+    <file alias="images/sidebar_integration.png">resources/images/sidebar_integration.png</file>
   </qresource>
 </RCC>

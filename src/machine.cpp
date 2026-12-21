@@ -1770,6 +1770,91 @@ void MachinesPage::onExportPdf()
 #include <QTimer>
 static const QColor kNavy("#0a2748");
 
+static QIcon makeDynamicSidebarIcon(int type)
+{
+    auto drawPix = [](int t, const QColor &color) -> QPixmap {
+        QPixmap pix(24, 24);
+        pix.fill(Qt::transparent);
+        QPainter p(&pix);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(color);
+
+        switch (t) {
+        case 0: {
+            p.drawEllipse(4, 2, 8, 8);
+            QPainterPath b1; b1.moveTo(1, 20); b1.arcTo(1, 10, 14, 12, 0, 180); b1.closeSubpath();
+            p.drawPath(b1);
+            p.drawEllipse(13, 4, 6, 6);
+            QPainterPath b2; b2.moveTo(11, 20); b2.arcTo(11, 11, 11, 10, 0, 180); b2.closeSubpath();
+            p.drawPath(b2);
+            break;
+        }
+        case 1: {
+            p.drawEllipse(7, 2, 10, 10);
+            QPainterPath b; b.moveTo(2, 21); b.arcTo(2, 12, 20, 14, 0, 180); b.closeSubpath();
+            p.drawPath(b);
+            break;
+        }
+        case 2: {
+            p.setPen(QPen(color, 1.8));
+            p.setBrush(Qt::NoBrush);
+            p.drawRoundedRect(QRectF(4.0, 4.0, 16.0, 18.0), 2.0, 2.0);
+            p.setBrush(color);
+            p.setPen(Qt::NoPen);
+            p.drawRoundedRect(QRectF(8.0, 2.0, 8.0, 4.0), 1.5, 1.5);
+            p.setPen(QPen(color, 1.6));
+            p.drawLine(7, 10, 17, 10);
+            p.drawLine(7, 14, 17, 14);
+            p.drawLine(7, 18, 14, 18);
+            break;
+        }
+        case 3: {
+            QPainterPath m;
+            m.moveTo(8, 3); m.lineTo(16, 3);
+            m.cubicTo(14, 7, 18, 9, 17, 13);
+            m.lineTo(7, 13);
+            m.cubicTo(6, 9, 10, 7, 8, 3);
+            p.drawPath(m);
+            p.setPen(QPen(color, 2));
+            p.drawLine(12, 13, 12, 21);
+            p.drawLine(8, 21, 16, 21);
+            break;
+        }
+        case 4: {
+            p.drawEllipse(6, 6, 12, 12);
+            for (int i = 0; i < 8; ++i) {
+                p.save();
+                p.translate(12, 12);
+                p.rotate(i * 45);
+                p.drawRect(QRectF(-2.0, -10.0, 4.0, 3.0));
+                p.restore();
+            }
+            p.setCompositionMode(QPainter::CompositionMode_Clear);
+            p.drawEllipse(9, 9, 6, 6);
+            break;
+        }
+        case 5: {
+            QPainterPath tag;
+            tag.moveTo(3, 13); tag.lineTo(11, 21); tag.lineTo(21, 11);
+            tag.lineTo(21, 3); tag.lineTo(13, 3);
+            tag.closeSubpath();
+            p.drawPath(tag);
+            p.setCompositionMode(QPainter::CompositionMode_Clear);
+            p.drawEllipse(16, 5, 3, 3);
+            break;
+        }
+        }
+        p.end();
+        return pix;
+    };
+
+    QIcon icon;
+    icon.addPixmap(drawPix(type, QColor(0xFF, 0xFF, 0xFF)), QIcon::Normal, QIcon::Off);
+    icon.addPixmap(drawPix(type, QColor(0x08, 0x21, 0x3B)), QIcon::Normal, QIcon::On);
+    return icon;
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), ui(new Ui::MainWindow)
 {
@@ -1778,16 +1863,12 @@ MainWindow::MainWindow(QWidget *parent)
     setupSidebar();
     setupTopBar();
 
-    // notification flottante (superposée au contenu, donc créée en code)
-    m_toast = new QLabel(ui->central);
-    m_toast->setObjectName(QStringLiteral("toast"));
-    m_toast->setWordWrap(true);
-    m_toast->setMargin(12);
+    // The integration displays feedback beneath the Machines page.
+    m_toast = ui->statusMessage;
     m_toast->hide();
 
     // liaison avec la page Machines
     connect(ui->pageMachines, &MachinesPage::notify, this, &MainWindow::showToast);
-    connect(ui->pageMachines, &MachinesPage::alertCountChanged, this, &MainWindow::updateBadge);
     connect(ui->pageMachines, &MachinesPage::searchTextChanged, this, [this](const QString &t) {
         if (ui->topSearch->text() != t) {
             QSignalBlocker b(ui->topSearch);
@@ -1795,7 +1876,9 @@ MainWindow::MainWindow(QWidget *parent)
         }
     });
     connect(ui->topSearch, &QLineEdit::textChanged, ui->pageMachines, &MachinesPage::setSearchText);
-    updateBadge(ui->pageMachines->alertCount());
+    QFile style(QStringLiteral(":/style.qss"));
+    if (style.open(QIODevice::ReadOnly))
+        setStyleSheet(QString::fromUtf8(style.readAll()));
 }
 
 MainWindow::~MainWindow()
@@ -1805,86 +1888,33 @@ MainWindow::~MainWindow()
 
 void MainWindow::setupSidebar()
 {
-    // le logo FashioNova fait partie de l'image de fond (sidebarwidget.cpp)
-
-    struct Item { QPushButton *button; const char *icon; };
-    const Item items[] = {
-        { ui->btnNavClients,   "users" }, { ui->btnNavEmployes, "users" },
-        { ui->btnNavCommandes, "clip"  }, { ui->btnNavMaquettes, "man" },
-        { ui->btnNavMachines,  "gear"  }, { ui->btnNavArticles, "tag"  } };
-
-    for (int i = 0; i < 6; ++i) {
-        QPushButton *b = items[i].button;
-        const QString icon = QString::fromLatin1(items[i].icon);
-        b->setIcon(UI::svgIcon(icon, b->isChecked() ? kNavy : QColor(Qt::white), 26));
-        // l'icône change de couleur quand le bouton est sélectionné
-        connect(b, &QPushButton::toggled, this, [b, icon](bool on) {
-            b->setIcon(UI::svgIcon(icon, on ? kNavy : QColor(Qt::white), 26));
+    const QList<QPushButton *> buttons = {
+        ui->btnNavClients, ui->btnNavEmployes, ui->btnNavCommandes,
+        ui->btnNavMaquettes, ui->btnNavMachines, ui->btnNavArticles
+    };
+    for (int i = 0; i < buttons.size(); ++i) {
+        buttons[i]->setIcon(makeDynamicSidebarIcon(i));
+        connect(buttons[i], &QPushButton::clicked, this, [this, i] {
+            ui->stackedPages->setCurrentIndex(i);
         });
-        connect(b, &QPushButton::clicked, this, [this, i] { ui->stackedPages->setCurrentIndex(i); });
     }
 }
 
 void MainWindow::setupTopBar()
 {
-    ui->btnMenu->setIcon(UI::svgIcon(QStringLiteral("menu"), QColor("#23252e"), 24));
-    connect(ui->btnMenu, &QToolButton::clicked, this, [this] {
+    connect(ui->machinesMenu, &QPushButton::clicked, this, [this] {
         ui->sidebar->setVisible(!ui->sidebar->isVisible());
     });
-
-    ui->topSearch->addAction(UI::svgIcon(QStringLiteral("search"), QColor("#6b7a90"), 20),
-                             QLineEdit::LeadingPosition);
-
-    ui->btnBell->setIcon(UI::svgIcon(QStringLiteral("bell"), QColor("#23252e"), 26));
-    m_badge = new QLabel(QStringLiteral("0"), ui->btnBell);
-    m_badge->setObjectName(QStringLiteral("badge"));
-    m_badge->setAlignment(Qt::AlignCenter);
-    m_badge->setFixedSize(17, 17);
-    m_badge->move(21, 1);
-    m_badge->setAttribute(Qt::WA_TransparentForMouseEvents);
-    connect(ui->btnBell, &QToolButton::clicked, this, &MainWindow::onBellClicked);
-
-    QPixmap av(72, 72);
-    av.fill(Qt::transparent);
-    {
-        QPainter p(&av);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.setBrush(kNavy);
-        p.setPen(Qt::NoPen);
-        p.drawEllipse(0, 0, 72, 72);
-        p.drawPixmap(18, 18, UI::svgPixmap(QStringLiteral("user"), Qt::white, 18));
-    }
-    av.setDevicePixelRatio(2.0);
-    ui->labelAvatar->setPixmap(av);
-
-    ui->labelChevron->setPixmap(UI::svgPixmap(QStringLiteral("chevron"), QColor("#23252e"), 16));
-}
-
-void MainWindow::onBellClicked()
-{
-    ui->pageMachines->showAlertsMenu(ui->btnBell);
-}
-
-void MainWindow::updateBadge(int count)
-{
-    m_badge->setText(QString::number(count));
-    m_badge->setVisible(count > 0);
+    connect(ui->machinesLogout, &QPushButton::clicked, this, &MainWindow::close);
 }
 
 void MainWindow::showToast(const QString &message, bool error)
 {
     m_toast->setText(message);
-    m_toast->setProperty("error", error);
-    m_toast->style()->unpolish(m_toast);
-    m_toast->style()->polish(m_toast);
-    m_toast->update();
-    const int w = 360;
-    m_toast->setFixedWidth(w);
-    m_toast->resize(w, qMax(48, m_toast->heightForWidth(w)));
-    m_toast->move(ui->central->width() - w - 22, 72);
+    m_toast->setStyleSheet(error ? QStringLiteral("color:#a82d2d;background:#fff0ee;")
+                                : QStringLiteral("color:#23754b;background:#eff8f1;"));
     m_toast->show();
-    m_toast->raise();
-    QTimer::singleShot(5000, m_toast, &QLabel::hide);
+    QTimer::singleShot(6000, m_toast, &QLabel::hide);
 }
 
 // ================= source fusionné : metiers.cpp =================
@@ -2280,43 +2310,19 @@ void MaintenancePlanDialog::accept()
 // ================= source fusionné : sidebarwidget.cpp =================
 #include <QPainter>
 
-// Limites des 3 zones dans l'image d'origine (534 x 1600 px) :
-//   0 .. kTopEnd        : logo FashioNova
-//   kTopEnd .. kBotStart : fond bleu uni (zone étirable, derrière les boutons)
-//   kBotStart .. fin    : photo + slogan « Fashion is a lifestyle »
-static const int kTopEnd   = 420;
-static const int kBotStart = 840;
-
+// Artwork and scaling shared with CommandesPage::creerNavigation in the integration.
 SidebarWidget::SidebarWidget(QWidget *parent)
-    : QFrame(parent), m_bg(QStringLiteral(":/images/sidebar_bg.jpg"))
+    : QFrame(parent), m_bg(QStringLiteral(":/images/sidebar_integration.png"))
 {
 }
 
 void SidebarWidget::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
-    p.setRenderHint(QPainter::SmoothPixmapTransform);
-    p.fillRect(rect(), QColor("#07213f"));
-    if (m_bg.isNull())
-        return;
-
-    const qreal w  = width();
-    const qreal h  = height();
-    const qreal bw = m_bg.width();
-    const qreal bh = m_bg.height();
-    const qreal s  = w / bw;                         // échelle : l'image occupe toute la largeur
-
-    const qreal dstTop = kTopEnd * s;
-    const qreal dstBot = (bh - kBotStart) * s;
-
-    if (h < dstTop + dstBot) {                       // fenêtre vraiment très basse : image entière
-        p.drawPixmap(QRectF(0, 0, w, h), m_bg, QRectF(0, 0, bw, bh));
-        return;
-    }
-    p.drawPixmap(QRectF(0, 0, w, dstTop), m_bg, QRectF(0, 0, bw, kTopEnd));
-    p.drawPixmap(QRectF(0, dstTop, w, h - dstTop - dstBot), m_bg,
-                 QRectF(0, kTopEnd, bw, kBotStart - kTopEnd));
-    p.drawPixmap(QRectF(0, h - dstBot, w, dstBot), m_bg, QRectF(0, kBotStart, bw, bh - kBotStart));
+    if (!m_bg.isNull())
+        p.drawPixmap(rect(), m_bg);
+    else
+        p.fillRect(rect(), QColor(0x08, 0x28, 0x49));
 }
 
 // ================= source fusionné : uihelpers.cpp =================
@@ -2442,6 +2448,6 @@ int main(int argc, char *argv[])
     }
 
     MainWindow w;
-    w.show();
+    w.showMaximized();
     return app.exec();
 }

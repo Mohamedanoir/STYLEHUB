@@ -7,11 +7,13 @@ QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 
 /* ---- Menu latéral ---- */
 QFrame#sidebar { background: #07213f; }
-QFrame#sidebar QPushButton { background: transparent; color: #e8edf5; border: none; border-radius: 9px;
-                  height: 50px; padding: 0 16px; text-align: left; font-size: 16px; }
-QFrame#sidebar QPushButton:hover { background: rgba(255,255,255,0.08); }
-QFrame#sidebar QPushButton:checked { background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 #e0b470, stop:1 #cf9d5c);
-                          color: #0a2748; font-weight: 700; }
+QFrame#sidebar QPushButton { text-align: left; padding-left: 20px; border: none;
+    color: #ffffff; background: transparent; font-size: 13px; font-weight: 500; }
+QFrame#sidebar QPushButton:hover { background: rgba(255,255,255,0.12); color: #ffffff;
+    border-radius: 6px; margin: 0 6px; }
+QFrame#sidebar QPushButton:checked { background: qlineargradient(x1:0,y1:0,x2:1,y2:0,
+    stop:0 #E5C378, stop:1 #C89538); color: #082849;
+    border-radius: 6px; margin: 0 6px; font-weight: bold; }
 
 /* ---- Barre du haut ---- */
 QFrame#topbar { background: #f4ece0; }
@@ -95,3 +97,32 @@ QLabel#labelTitle { font-size: 16px; font-weight: 700; }
 QLabel#labelStatus[level="ok"]   { color: #3f8a45; }
 QLabel#labelStatus[level="warn"] { color: #b9781a; }
 QLabel#labelStatus[level="crit"] { color: #c8402f; }
+
+/* Stable selectors for the integrated page. */
+QFrame#cardForm, QFrame#cardList, QFrame#cardStats { background: #faf6ee; border-radius: 10px; }
+
+QFrame#headerForm, QFrame#headerList, QFrame#headerStats { background: #efe3cf; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+
+QLabel#iconCardForm, QLabel#iconCardList, QLabel#iconCardStats { background: #0f2b50; border-radius: 6px; }
+
+QLabel#titleCardForm, QLabel#titleCardList, QLabel#titleCardStats { font-size: 16px; font-weight: 700; background: transparent; }
+
+QLabel#labelId, QLabel#labelNom, QLabel#labelType, QLabel#labelEtat, QLabel#labelDate, QLabel#labelHeuresFonctionnement, QLabel#labelPiecesProduites, QLabel#labelHeuresArret, QLabel#labelSort { font-weight: 700; font-size: 13.5px; background: transparent; }
+
+QFrame#fieldId, QFrame#fieldNom, QFrame#fieldType, QFrame#fieldEtat, QFrame#fieldDate, QFrame#fieldHeuresFonctionnement, QFrame#fieldPiecesProduites, QFrame#fieldHeuresArret { background: #ffffff; border: 1px solid #e7dccb; border-radius: 7px; min-height: 36px; }
+
+QFrame#fieldId QLineEdit, QFrame#fieldNom QLineEdit, QFrame#fieldType QLineEdit, QFrame#fieldEtat QLineEdit, QFrame#fieldDate QLineEdit, QFrame#fieldHeuresFonctionnement QLineEdit, QFrame#fieldPiecesProduites QLineEdit, QFrame#fieldHeuresArret QLineEdit, QFrame#fieldId QComboBox, QFrame#fieldNom QComboBox, QFrame#fieldType QComboBox, QFrame#fieldEtat QComboBox, QFrame#fieldDate QComboBox, QFrame#fieldHeuresFonctionnement QComboBox, QFrame#fieldPiecesProduites QComboBox, QFrame#fieldHeuresArret QComboBox, QFrame#fieldId QDateEdit, QFrame#fieldNom QDateEdit, QFrame#fieldType QDateEdit, QFrame#fieldEtat QDateEdit, QFrame#fieldDate QDateEdit, QFrame#fieldHeuresFonctionnement QDateEdit, QFrame#fieldPiecesProduites QDateEdit, QFrame#fieldHeuresArret QDateEdit, QFrame#fieldId QSpinBox, QFrame#fieldNom QSpinBox, QFrame#fieldType QSpinBox, QFrame#fieldEtat QSpinBox, QFrame#fieldDate QSpinBox, QFrame#fieldHeuresFonctionnement QSpinBox, QFrame#fieldPiecesProduites QSpinBox, QFrame#fieldHeuresArret QSpinBox, QFrame#fieldId QDoubleSpinBox, QFrame#fieldNom QDoubleSpinBox, QFrame#fieldType QDoubleSpinBox, QFrame#fieldEtat QDoubleSpinBox, QFrame#fieldDate QDoubleSpinBox, QFrame#fieldHeuresFonctionnement QDoubleSpinBox, QFrame#fieldPiecesProduites QDoubleSpinBox, QFrame#fieldHeuresArret QDoubleSpinBox { border: none; background: transparent; padding: 3px 2px; min-height: 26px; }
+
+QFrame#fieldId QLabel, QFrame#fieldNom QLabel, QFrame#fieldType QLabel, QFrame#fieldEtat QLabel, QFrame#fieldDate QLabel, QFrame#fieldHeuresFonctionnement QLabel, QFrame#fieldPiecesProduites QLabel, QFrame#fieldHeuresArret QLabel { background: transparent; border: none; }
+
+QFrame#fieldId:focus-within, QFrame#fieldNom:focus-within, QFrame#fieldType:focus-within, QFrame#fieldEtat:focus-within, QFrame#fieldDate:focus-within, QFrame#fieldHeuresFonctionnement:focus-within, QFrame#fieldPiecesProduites:focus-within, QFrame#fieldHeuresArret:focus-within { border: 1px solid #c9a36a; }
+
+QFrame#boxType, QFrame#boxPerformance, QFrame#boxPlanning { background: #ffffff; border-radius: 9px; }
+
+QLabel#labelBoxType, QLabel#labelBoxPerformance, QLabel#labelBoxPlanning { font-weight: 700; font-size: 14px; background: transparent; }
+
+/* Local toolbar: explicit colors preserve readability with Windows dark mode. */
+QWidget#machinesTopbar { background: #f4ece0; }
+QLineEdit#topSearch { color: #0a2748; min-height: 22px; }
+QPushButton#machinesMenu, QPushButton#machinesLogout { background: #ffffff; color: #0a2748; border: 1px solid #e7dccb; border-radius: 6px; padding: 6px 12px; }
+QLabel#userName { color: #0a2748; background: transparent; }

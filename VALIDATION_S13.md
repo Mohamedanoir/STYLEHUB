@@ -49,3 +49,19 @@ complet de l'equipe est gere dans le projet d'integration.
 - Les scripts SQL n'ont pas ete executes ; le montage n'a pas ete televerse ni actionne.
 - Les essais interactifs Oracle, PDF visuel et materiels restent a refaire sur le PC
   de demonstration avec la base et le montage connectes.
+
+## Harmonisation de l'interface avec l'integration
+
+Reference locale : STYLEHUB-integration-machines-apercu, navigation commune de
+CommandesPage::creerNavigation et page MachinesModulePage. L'image de navigation,
+les icones dessinees, les dimensions du menu et les styles de cartes ont ete repris.
+Le formulaire Machines conserve ses controles et ses fonctions metier.
+Le module individuel n'ajoute pas le login ni les modules des autres membres :
+Deconnexion ferme sa fenetre et les autres entrees affichent les pages reservees.
+
+Verification isolee sur SQLite en memoire : recherche synchronisee entre les deux
+champs, selection d'une ligne, repli du menu, affichage du message et fermeture.
+Le rendu a ete compare a la construction de reference de la page integree.
+La fenetre a ete controlee a 1540 x 960 et 1180 x 720 avec defilement.
+Le code de connexion, les requetes CRUD, le planning et le calcul de performance
+n'ont pas ete modifies pour cet ajustement visuel.

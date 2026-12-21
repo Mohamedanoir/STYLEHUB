@@ -297,8 +297,6 @@ public:
     ~MainWindow() override;
 
 private slots:
-    void onBellClicked();
-    void updateBadge(int count);
     void showToast(const QString &message, bool error);
 
 private:
@@ -306,8 +304,7 @@ private:
     void setupTopBar();
 
     Ui::MainWindow *ui;
-    QLabel *m_badge = nullptr;   // pastille de la cloche (superposée au bouton)
-    QLabel *m_toast = nullptr;   // notification flottante
+    QLabel *m_toast = nullptr;   // message sous la page, comme dans l’intégration
 };
 // ---- contenu fusionné depuis metiers.h ----
 // Les deux métiers innovants du module « Gestion des Machines ».
