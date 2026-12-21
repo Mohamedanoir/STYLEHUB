@@ -14,8 +14,9 @@ d'integration doit suivre la consigne confirmee par le professeur.
 2. Se connecter a la base commune et verifier les memes machines dans SQL Developer.
 3. Ajouter une machine de test, rechercher son nom, modifier un champ, relancer
    l'application et verifier la persistance. Supprimer seulement la machine de test.
-4. Selectionner une image et montrer l'apercu. Expliquer que le fichier est local
-   et que cette version Oracle ne conserve pas le chemin de la photo.
+4. Executer migration_photos_machines.sql si la base Oracle ne possede pas PHOTO.
+   Choisir une image, cliquer Ajouter ou Modifier, relancer et verifier la photo.
+   Verifier aussi le chemin PHOTO dans MACHINES.
 5. Montrer les propositions de maintenance, appliquer un planning apres confirmation
    et controler les dates dans MACHINES et les lignes MAINTENANCE apres rechargement.
 6. Rechercher une machine, exporter le PDF et verifier que le document contient
@@ -34,8 +35,10 @@ realises pendant la preparation sont consignes dans le compte rendu de livraison
 Aucune validation materielle ni modification de la base Oracle n'est effectuee
 par les commandes de construction de ce depot.
 
-Le stockage durable de PHOTO dans Oracle et l'autorisation du servo decidee par
-Qt constituent des evolutions distinctes ; ils ne sont pas annonces comme termines.
+Les photos sont copiees dans un dossier gere et leur chemin est enregistre dans
+PHOTO. Les fichiers restent sur le PC ou le dossier partage configure ; ce ne sont
+pas des images binaires stockees dans Oracle. L'autorisation du servo decidee par
+Qt reste une evolution distincte non annoncee comme terminee.
 Le livrable contient uniquement le script de preparation Machines ; le schema
 complet de l'equipe est gere dans le projet d'integration.
 
@@ -65,3 +68,20 @@ Le rendu a ete compare a la construction de reference de la page integree.
 La fenetre a ete controlee a 1540 x 960 et 1180 x 720 avec defilement.
 Le code de connexion, les requetes CRUD, le planning et le calcul de performance
 n'ont pas ete modifies pour cet ajustement visuel.
+
+## Correction de la conservation des photos
+
+Lecture et ecriture de PHOTO ajoutees pour Oracle ; migration additive preparee.
+Les anciennes bases restent lisibles sans PHOTO, mais une sauvegarde avec image
+explique clairement qu'il faut executer la migration avant de reessayer.
+Les fichiers sont copies de facon atomique dans photos/machines du dossier de
+l'application (ou FASHIONOVA_PHOTO_DIR). Le nom base sur le contenu evite les
+collisions entre images de meme nom et les copies identiques inutiles.
+La selection d'une photo reste a valider par Ajouter ou Modifier.
+
+Test isole avec une base SQLite sur disque : ajout, fermeture/reouverture,
+suppression du fichier source de test, remplacement, modification d'un autre
+champ, relecture des couleurs, rejet d'une image invalide, photo vide et
+connexion fermee. Ces tests ont reussi. Aucune suppression de photo utilisateur.
+La migration et les liaisons de parametres ODBC restent a verifier sur Oracle ;
+aucune migration n'a ete executee dans la base de l'equipe depuis cette session.

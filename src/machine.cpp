@@ -374,6 +374,12 @@ void PlanningList::paintEvent(QPaintEvent *)
 
 // ================= source fusionné : database.cpp =================
 #include <QCoreApplication>
+#include <QBuffer>
+#include <QCryptographicHash>
+#include <QFile>
+#include <QFileInfo>
+#include <QImageReader>
+#include <QSaveFile>
 #include <QDate>
 #include <QDebug>
 #include <QDir>
@@ -401,6 +407,76 @@ static int oracleIdValue(QString id)
     bool ok = false;
     const int value = id.toInt(&ok);
     return ok ? value : 0;
+}
+
+// Older shared schemas remain readable; saving a photo requires the additive migration.
+static bool oraclePhotoColumn(bool *present, QString *error)
+{
+    *present = false;
+    QSqlQuery q;
+    if (!q.exec(QStringLiteral("SELECT DATA_TYPE FROM USER_TAB_COLUMNS "
+                               "WHERE TABLE_NAME='MACHINES' AND COLUMN_NAME='PHOTO'"))) {
+        if (error) *error = QStringLiteral("Impossible de vérifier MACHINES.PHOTO : ") + q.lastError().text();
+        return false;
+    }
+    if (!q.next()) return true;
+    const QString type = q.value(0).toString();
+    if (type != QStringLiteral("VARCHAR2") && type != QStringLiteral("CLOB")) {
+        if (error) *error = QStringLiteral("MACHINES.PHOTO doit contenir un chemin texte. Type actuel : %1.").arg(type);
+        return false;
+    }
+    *present = true;
+    return true;
+}
+
+static bool prepareStoredPhoto(const QString &source, QString *stored, QString *error)
+{
+    *stored = source;
+    if (source.isEmpty() || source.startsWith(QStringLiteral(":"))) return true;
+    auto fail = [error](const QString &message) { if (error) *error = message; return false; };
+    QFile input(source);
+    if (!input.open(QIODevice::ReadOnly))
+        return fail(QStringLiteral("Impossible de lire la photo : %1").arg(source));
+    constexpr qint64 maxBytes = 10 * 1024 * 1024;
+    if (input.size() > maxBytes)
+        return fail(QStringLiteral("La photo dépasse la taille maximale de 10 Mo."));
+    const QByteArray bytes = input.read(maxBytes + 1);
+    if (input.error() != QFileDevice::NoError || bytes.size() > maxBytes)
+        return fail(QStringLiteral("La lecture de la photo a échoué."));
+    QBuffer buffer;
+    buffer.setData(bytes);
+    buffer.open(QIODevice::ReadOnly);
+    QImageReader reader(&buffer);
+    const QSize size = reader.size();
+    if (!reader.canRead() || !size.isValid() || qint64(size.width()) * size.height() > 32000000
+        || reader.read().isNull())
+        return fail(QStringLiteral("Le fichier sélectionné n'est pas une image valide (maximum 32 mégapixels)."));
+    QString extension = QString::fromLatin1(reader.format()).toLower();
+    if (!QRegularExpression(QStringLiteral("^[a-z0-9]+$")).match(extension).hasMatch())
+        extension = QStringLiteral("img");
+    QString directory = qEnvironmentVariable("FASHIONOVA_PHOTO_DIR").trimmed();
+    if (directory.isEmpty())
+        directory = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+                    + QStringLiteral("/photos/machines");
+    directory = QDir(directory).absolutePath();
+    const QString name = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex())
+                         + QLatin1Char('.') + extension;
+    const QString destination = QDir(directory).filePath(name);
+    if (destination.size() > 1000)
+        return fail(QStringLiteral("Le chemin du dossier photos est trop long (maximum 1000 caractères)."));
+    if (!QDir().mkpath(directory))
+        return fail(QStringLiteral("Impossible de créer le dossier des photos : %1").arg(directory));
+    QFile existing(destination);
+    if (existing.open(QIODevice::ReadOnly) && existing.read(maxBytes + 1) == bytes) {
+        *stored = destination;
+        return true;
+    }
+    existing.close();
+    QSaveFile output(destination);
+    if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit())
+        return fail(QStringLiteral("Impossible de conserver la photo : %1").arg(output.errorString()));
+    *stored = destination;
+    return true;
 }
 
 static Machine fromQuery(const QSqlQuery &q)
@@ -646,8 +722,11 @@ QList<Machine> Database::all(QString *error)
     QList<Machine> list;
     const QSqlDatabase activeDb = QSqlDatabase::database(QSqlDatabase::defaultConnection, false);
     const bool oracle = activeDb.isValid() && activeDb.driverName() == QStringLiteral("QODBC");
+    bool hasPhoto = !oracle;
+    if (oracle && !oraclePhotoColumn(&hasPhoto, error)) return {};
+    const QString photoColumn = hasPhoto ? QStringLiteral("PHOTO") : QStringLiteral("'' AS PHOTO");
     const QString sql = oracle
-        ? QStringLiteral("SELECT ID_MACHINE, NOM_MACHINE, TYPE_MACHINE, ETAT, TO_CHAR(DATE_PROCHAINE_MAINTENANCE, 'YYYY-MM-DD'), '' AS PHOTO, NVL(HEURES_FONCTIONNEMENT,0), NVL(PIECES_PRODUITES,0), NVL(HEURES_ARRET,0) FROM MACHINES ORDER BY ID_MACHINE")
+        ? QStringLiteral("SELECT ID_MACHINE, NOM_MACHINE, TYPE_MACHINE, ETAT, TO_CHAR(DATE_PROCHAINE_MAINTENANCE, 'YYYY-MM-DD'), %1, NVL(HEURES_FONCTIONNEMENT,0), NVL(PIECES_PRODUITES,0), NVL(HEURES_ARRET,0) FROM MACHINES ORDER BY ID_MACHINE").arg(photoColumn)
         : QStringLiteral("SELECT ID_Machine, Nom_Machine, Type_Machine, Etat, Date_Prochaine_Maintenance, Photo, Heures_Fonctionnement, Pieces_Produites, Heures_Arret FROM machine ORDER BY ID_Machine");
     QSqlQuery q;
     q.setForwardOnly(true);
@@ -717,90 +796,90 @@ QList<MaintenanceRecord> Database::allMaintenanceRecords()
 
 bool Database::insert(const Machine &m, QString *error)
 {
+    if (error) error->clear();
     if (!MachineValidation::validate(m, error)) return false;
-
-    QSqlQuery q;
-    const QSqlDatabase activeDb = QSqlDatabase::database(QSqlDatabase::defaultConnection, false);
-    const bool oracle = activeDb.isValid() && activeDb.driverName() == QStringLiteral("QODBC");
-    if (oracle) {
-        if (!activeDb.isOpen()) {
-            if (error) *error = QStringLiteral("Connexion Oracle ODBC fermée avant l'insertion.");
-            return false;
-        }
-        QString idText = m.id.trimmed();
-        if (idText.startsWith(QStringLiteral("MCH"), Qt::CaseInsensitive))
-            idText = idText.mid(3);
-
-        bool idOk = false;
-        const int id = idText.toInt(&idOk);
-        if (!idOk || id <= 0) {
-            if (error) *error = QStringLiteral("L'identifiant doit contenir un numéro positif, par exemple MCH001.");
-            return false;
-        }
-
-        const QString sql = QStringLiteral(
-            "INSERT INTO MACHINES (ID_MACHINE, NOM_MACHINE, TYPE_MACHINE, ETAT, "
-            "DATE_PROCHAINE_MAINTENANCE, HEURES_FONCTIONNEMENT, PIECES_PRODUITES, HEURES_ARRET) "
-            "VALUES (?, ?, ?, ?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?)");
-        if (!q.prepare(sql)) {
-            if (error) *error = QStringLiteral("PREPARE : ") + q.lastError().text();
-            return false;
-        }
-
-        q.addBindValue(id);
-        q.addBindValue(m.nom);
-        q.addBindValue(m.type);
-        q.addBindValue(m.etat);
-        q.addBindValue(m.prochaineMaintenance.toString(QLatin1String(kIso)));
-        q.addBindValue(m.heuresFonctionnement);
-        q.addBindValue(m.piecesProduites);
-        q.addBindValue(m.heuresArret);
-
-        if (!q.exec()) {
-            if (error) *error = QStringLiteral("EXEC : ") + q.lastError().text()
-                          + QStringLiteral("\nSQL : ") + sql;
-            return false;
-        }
-        return true;
+    const QSqlDatabase db = QSqlDatabase::database(QSqlDatabase::defaultConnection, false);
+    const bool oracle = db.driverName() == QStringLiteral("QODBC");
+    if (!db.isOpen()) {
+        if (error) *error = QStringLiteral("Connexion à la base fermée avant l'insertion.");
+        return false;
     }
-
-    q.prepare(QStringLiteral(
-        "INSERT INTO machine (ID_Machine, Nom_Machine, Type_Machine, Etat, "
-        "Date_Prochaine_Maintenance, Photo, Heures_Fonctionnement, Pieces_Produites, Heures_Arret) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
-    q.addBindValue(m.id);
+    bool hasPhoto = !oracle;
+    if (oracle && !oraclePhotoColumn(&hasPhoto, error)) return false;
+    if (!hasPhoto && !m.photo.isEmpty()) {
+        if (error) *error = QStringLiteral("Photo non enregistrée : la colonne MACHINES.PHOTO est absente. "
+            "Exécutez migration_photos_machines.sql dans SQL Developer, puis réessayez.");
+        return false;
+    }
+    const int id = oracleIdValue(m.id);
+    if (oracle && id <= 0) {
+        if (error) *error = QStringLiteral("L'identifiant doit contenir un numéro positif, par exemple MCH001.");
+        return false;
+    }
+    QString photo;
+    if (!prepareStoredPhoto(m.photo, &photo, error)) return false;
+    const QString sql = oracle
+        ? QStringLiteral("INSERT INTO MACHINES (ID_MACHINE, NOM_MACHINE, TYPE_MACHINE, ETAT, "
+            "DATE_PROCHAINE_MAINTENANCE, HEURES_FONCTIONNEMENT, PIECES_PRODUITES, HEURES_ARRET%1) "
+            "VALUES (?, ?, ?, ?, TO_DATE(?, 'YYYY-MM-DD'), ?, ?, ?%2)")
+              .arg(hasPhoto ? QStringLiteral(", PHOTO") : QString(), hasPhoto ? QStringLiteral(", ?") : QString())
+        : QStringLiteral("INSERT INTO machine (ID_Machine, Nom_Machine, Type_Machine, Etat, "
+            "Date_Prochaine_Maintenance, Heures_Fonctionnement, Pieces_Produites, Heures_Arret, Photo) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    QSqlQuery q(db);
+    if (!q.prepare(sql)) { if (error) *error = q.lastError().text(); return false; }
+    q.addBindValue(oracle ? QVariant(id) : QVariant(m.id));
     q.addBindValue(m.nom);
     q.addBindValue(m.type);
     q.addBindValue(m.etat);
     q.addBindValue(m.prochaineMaintenance.toString(QLatin1String(kIso)));
-    q.addBindValue(m.photo);
     q.addBindValue(m.heuresFonctionnement);
     q.addBindValue(m.piecesProduites);
     q.addBindValue(m.heuresArret);
-
-    if (!q.exec()) {
-        if (error) *error = q.lastError().text();
-        return false;
-    }
+    if (hasPhoto) q.addBindValue(photo);
+    if (!q.exec()) { if (error) *error = q.lastError().text(); return false; }
     return true;
 }
+
 bool Database::update(const Machine &m, QString *error)
 {
+    if (error) error->clear();
     if (!MachineValidation::validate(m, error)) return false;
-    QSqlQuery q;
-    const bool oracle = isOracleConnection();
-    q.prepare(oracle
-        ? QStringLiteral("UPDATE MACHINES SET NOM_MACHINE=?, TYPE_MACHINE=?, ETAT=?, DATE_PROCHAINE_MAINTENANCE=?, HEURES_FONCTIONNEMENT=?, PIECES_PRODUITES=?, HEURES_ARRET=? WHERE ID_MACHINE=?")
-        : QStringLiteral("UPDATE machine SET Nom_Machine=?, Type_Machine=?, Etat=?, Date_Prochaine_Maintenance=?, Photo=?, Heures_Fonctionnement=?, Pieces_Produites=?, Heures_Arret=? WHERE ID_Machine=?"));
+    const QSqlDatabase db = QSqlDatabase::database(QSqlDatabase::defaultConnection, false);
+    const bool oracle = db.driverName() == QStringLiteral("QODBC");
+    if (!db.isOpen()) {
+        if (error) *error = QStringLiteral("Connexion à la base fermée avant la modification.");
+        return false;
+    }
+    bool hasPhoto = !oracle;
+    if (oracle && !oraclePhotoColumn(&hasPhoto, error)) return false;
+    if (!hasPhoto && !m.photo.isEmpty()) {
+        if (error) *error = QStringLiteral("Photo non enregistrée : la colonne MACHINES.PHOTO est absente. "
+            "Exécutez migration_photos_machines.sql dans SQL Developer, puis réessayez.");
+        return false;
+    }
+    QString photo;
+    if (!prepareStoredPhoto(m.photo, &photo, error)) return false;
+    QSqlQuery q(db);
+    const QString sql = oracle
+        ? QStringLiteral("UPDATE MACHINES SET NOM_MACHINE=?, TYPE_MACHINE=?, ETAT=?, "
+            "DATE_PROCHAINE_MAINTENANCE=TO_DATE(?, 'YYYY-MM-DD'), HEURES_FONCTIONNEMENT=?, "
+            "PIECES_PRODUITES=?, HEURES_ARRET=?%1 WHERE ID_MACHINE=?")
+              .arg(hasPhoto ? QStringLiteral(", PHOTO=?") : QString())
+        : QStringLiteral("UPDATE machine SET Nom_Machine=?, Type_Machine=?, Etat=?, "
+            "Date_Prochaine_Maintenance=?, Heures_Fonctionnement=?, Pieces_Produites=?, Heures_Arret=?, Photo=? "
+            "WHERE ID_Machine=?");
+    if (!q.prepare(sql)) { if (error) *error = q.lastError().text(); return false; }
     q.addBindValue(m.nom); q.addBindValue(m.type); q.addBindValue(m.etat);
-    q.addBindValue(oracle ? QVariant(m.prochaineMaintenance) : QVariant(m.prochaineMaintenance.toString(QLatin1String(kIso))));
-    if (!oracle) q.addBindValue(m.photo);
+    q.addBindValue(m.prochaineMaintenance.toString(QLatin1String(kIso)));
     q.addBindValue(m.heuresFonctionnement); q.addBindValue(m.piecesProduites); q.addBindValue(m.heuresArret);
+    if (hasPhoto) q.addBindValue(photo);
     q.addBindValue(oracle ? QVariant(oracleIdValue(m.id)) : QVariant(m.id));
     if (!q.exec()) { if (error) *error = q.lastError().text(); return false; }
     if (q.numRowsAffected() == 0) { if (error) *error = QStringLiteral("Modification impossible : machine introuvable."); return false; }
     return true;
 }
+
 bool Database::remove(const QString &id, QString *error)
 {
     QSqlQuery q;
@@ -1544,7 +1623,7 @@ void MachinesPage::onModify()
     ui->lineSearch->clear();
     reloadData();
     goToMachine(m.id);
-    loadForm(m);
+    if (const Machine *saved = findMachine(m.id)) loadForm(*saved);
     emit notify(QStringLiteral("Machine %1 modifiée.").arg(m.id), false);
 }
 
@@ -1576,10 +1655,16 @@ void MachinesPage::onChoosePhoto()
     const QString f = QFileDialog::getOpenFileName(this, QStringLiteral("Choisir une photo"), QString(),
                                                    QStringLiteral("Images (*.png *.jpg *.jpeg *.bmp)"));
     if (f.isEmpty()) return;
+    QImageReader reader(f);
+    if (!reader.canRead()) {
+        QMessageBox::warning(this, QStringLiteral("Photo"), QStringLiteral("Ce fichier ne contient pas une image lisible."));
+        return;
+    }
     m_formPhoto = f;
     updatePreview();
-    if (!m_currentId.isEmpty())
-        emit notify(QStringLiteral("Photo sélectionnée : cliquez sur « Modifier » pour l'enregistrer."), false);
+    emit notify(m_currentId.isEmpty()
+        ? QStringLiteral("Photo sélectionnée : cliquez sur « Ajouter » pour enregistrer la machine.")
+        : QStringLiteral("Photo sélectionnée : cliquez sur « Modifier » pour l'enregistrer."), false);
 }
 
 void MachinesPage::onAddReading()

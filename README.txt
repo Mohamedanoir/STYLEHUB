@@ -35,8 +35,9 @@ Le planning propose des dates selon l'etat, le retard, les jours ouvrables
 et les conflits par type. Son enregistrement utilise une transaction Oracle.
 Le PDF relit toutes les machines en base, meme apres une recherche, et
 contient le logo, les compteurs et un tableau au format A4 paysage.
-La selection d'image affiche un apercu local. Dans la version Oracle publiee,
-le chemin PHOTO n'est pas persiste : voir les limites dans VALIDATION_S13.md.
+Les photos choisies sont copiees dans le dossier de l'application et leur chemin
+est conserve dans MACHINES.PHOTO (Oracle) ou machine.Photo (SQLite). Executer
+migration_photos_machines.sql sur une ancienne base Oracle. Voir PHOTOS.md.
 
 Arduino
 Les fichiers de communication sont disponibles et compiles. Le programme
