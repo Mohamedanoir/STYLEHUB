@@ -8,8 +8,8 @@ set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC_SEARCH_PATHS "${CMAKE_CURRENT_SOURCE_DIR}/forms")
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Sql Svg)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Sql Svg)
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Sql Svg SerialPort)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Sql Svg SerialPort)
 
 add_executable(GestionMachines
     src/machine.cpp
@@ -17,6 +17,8 @@ add_executable(GestionMachines
     src/machine.ui
     src/connection.cpp
     src/connection.h
+    src/arduino.cpp
+    src/arduino.h
     forms/mainwindow.ui
     forms/detailsdialog.ui
     resources.qrc
@@ -27,4 +29,5 @@ target_link_libraries(GestionMachines PRIVATE
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::Sql
     Qt${QT_VERSION_MAJOR}::Svg
+    Qt${QT_VERSION_MAJOR}::SerialPort
 )

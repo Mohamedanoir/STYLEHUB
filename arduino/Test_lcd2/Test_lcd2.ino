@@ -1,4 +1,4 @@
-"#include <Wire.h>
+#include <Wire.h>
 #include <hd44780.h>
 #include <hd44780ioClass/hd44780_I2Cexp.h>
 #include <SPI.h>
@@ -47,11 +47,11 @@ void setup()
     SPI.begin();
     lecteur.PCD_Init();
 
-   porte.attach(SERVO_PIN);
-   porte.write(0);
+    porte.attach(SERVO_PIN);
+    porte.write(0);
 
-delay(300);
-lecteur.PCD_DumpVersionToSerial();
+    delay(300);
+    lecteur.PCD_DumpVersionToSerial();
 
     afficher("FashionNova", "Approchez carte");
     Serial.println("Systeme pret.");

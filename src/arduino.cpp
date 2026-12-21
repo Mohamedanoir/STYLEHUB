@@ -3,9 +3,6 @@
 Arduino::Arduino(QObject *parent)
     : QObject(parent)
 {
-    connect(this, &QObject::destroyed, [](QObject *) {
-        qWarning() << "DIAGNOSTIC : objet Arduino detruit";
-    });
     connect(&m_port, &QSerialPort::readyRead,
             this, &Arduino::lireDonnees);
 
@@ -89,7 +86,7 @@ bool Arduino::envoyerLigne(const QString &ligne)
 void Arduino::lireDonnees()
 {
     const QByteArray donnees = m_port.readAll();
-    qInfo() << "RX brut Arduino :" << donnees;
+    qDebug() << "RX brut Arduino :" << donnees;
     for (char caractere : donnees) {
         if (caractere == '\r')
             continue;

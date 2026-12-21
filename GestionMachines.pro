@@ -19,3 +19,10 @@ FORMS += \
     forms/detailsdialog.ui
 
 RESOURCES += resources.qrc
+# Communication USB avec Arduino
+QT += serialport
+SOURCES += src/arduino.cpp
+HEADERS += src/arduino.h
+
+DISTFILES += README.txt VALIDATION_S13.md BASE_COMMUNE.md oracle_schema.sql \
+             arduino/README.md arduino/Test_lcd2/Test_lcd2.ino

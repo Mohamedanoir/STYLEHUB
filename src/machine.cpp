@@ -243,7 +243,7 @@ void DonutChart::paintEvent(QPaintEvent *)
         p.drawText(QRectF(labelX, y, width() - valueW - 4 - labelX, rowH), Qt::AlignVCenter | Qt::AlignLeft, s.label);
         const int pct = total ? qRound(100.0 * s.value / total) : 0;
         p.drawText(QRectF(width() - valueW, y, valueW, rowH), Qt::AlignVCenter | Qt::AlignRight,
-                   QStringLiteral("%1 (%2%)").arg(s.value).arg(pct));
+                   QStringLiteral("%1 %").arg(pct));
         y += rowH;
     }
 }
@@ -496,45 +496,24 @@ bool Database::open(QString *error)
             return false;
         }
 
-        QSqlQuery q;
-        const QStringList oracleDdl = {
-            QStringLiteral("CREATE TABLE releve_machine ("
-                           "ID_Releve NUMBER(10) PRIMARY KEY, ID_Machine NUMBER(10) NOT NULL, "
-                           "Date_Releve VARCHAR2(10) NOT NULL, Heures_Planifiees NUMBER(10,2) NOT NULL, "
-                           "Heures_Fonctionnement NUMBER(10,2) NOT NULL, Heures_Arret NUMBER(10,2) NOT NULL, "
-                           "Quantite_Produite NUMBER(10) NOT NULL, Objectif_Production NUMBER(10) NOT NULL, "
-                           "Cause_Arret VARCHAR2(1000) DEFAULT '', "
-                           "CONSTRAINT uq_releve_machine_date UNIQUE(ID_Machine, Date_Releve), "
-                           "CONSTRAINT fk_releve_machine FOREIGN KEY(ID_Machine) REFERENCES MACHINES(ID_MACHINE) ON DELETE CASCADE)"),
-            QStringLiteral("CREATE TABLE maintenance ("
-                           "ID_Maintenance NUMBER(10) PRIMARY KEY, ID_Machine NUMBER(10) NOT NULL, "
-                           "Date_Prevue VARCHAR2(10) NOT NULL, Type_Intervention VARCHAR2(30) NOT NULL, "
-                           "Priorite NUMBER(2) NOT NULL, Duree_Estimee_Heures NUMBER(10,2) NOT NULL, "
-                           "Statut VARCHAR2(30) NOT NULL, Description VARCHAR2(1000) DEFAULT '', "
-                           "Date_Realisee VARCHAR2(10), Duree_Reelle_Heures NUMBER(10,2) DEFAULT 0, Cout NUMBER(12,2) DEFAULT 0, "
-                           "CONSTRAINT fk_maintenance_machine FOREIGN KEY(ID_Machine) REFERENCES MACHINES(ID_MACHINE) ON DELETE CASCADE)")
+        // Le schéma commun est préparé par oracle_schema.sql dans SQL Developer.
+        // Au lancement, vérifier uniquement les tables : aucun DDL sur la base du groupe.
+        const QStringList queries = {
+            QStringLiteral("SELECT ID_RELEVE, ID_MACHINE, DATE_RELEVE, HEURES_PLANIFIEES, HEURES_FONCTIONNEMENT, HEURES_ARRET, QUANTITE_PRODUITE, OBJECTIF_PRODUCTION, CAUSE_ARRET FROM RELEVE_MACHINE WHERE 1=0"),
+            QStringLiteral("SELECT ID_MAINTENANCE, ID_MACHINE, DATE_PREVUE, TYPE_INTERVENTION, PRIORITE, DUREE_ESTIMEE_HEURES, STATUT, DESCRIPTION FROM MAINTENANCE WHERE 1=0")
         };
-        for (const QString &ddl : oracleDdl) {
-            if (q.exec(ddl))
-                continue;
-            // ORA-00955: objet déjà créé; les tables existantes restent utilisables.
-            if (!q.lastError().text().contains(QStringLiteral("ORA-00955"), Qt::CaseInsensitive)) {
-                if (error) *error = q.lastError().text();
+        for (const QString &sql : queries) {
+            QSqlQuery check;
+            if (!check.exec(sql)) {
+                if (error) *error = QStringLiteral("Le module Machines est incomplet dans la base commune. Exécutez oracle_schema.sql avec fashionova_user.\n%1").arg(check.lastError().text());
                 return false;
             }
         }
-
-        const QStringList sequenceDdl = {
-            QStringLiteral("CREATE SEQUENCE seq_releve_machine START WITH 1 INCREMENT BY 1 NOCACHE"),
-            QStringLiteral("CREATE SEQUENCE seq_maintenance START WITH 1 INCREMENT BY 1 NOCACHE")
-        };
-        for (const QString &ddl : sequenceDdl) {
-            if (q.exec(ddl))
-                continue;
-            if (!q.lastError().text().contains(QStringLiteral("ORA-00955"), Qt::CaseInsensitive)) {
-                if (error) *error = q.lastError().text();
-                return false;
-            }
+        QSqlQuery sequences;
+        if (!sequences.exec(QStringLiteral("SELECT COUNT(*) FROM USER_SEQUENCES WHERE SEQUENCE_NAME IN ('SEQ_RELEVE_MACHINE', 'SEQ_MAINTENANCE')"))
+            || !sequences.next() || sequences.value(0).toInt() != 2) {
+            if (error) *error = QStringLiteral("Séquences Machines manquantes : exécutez oracle_schema.sql dans la base commune.");
+            return false;
         }
         return true;
     }
@@ -661,8 +640,9 @@ bool Database::open(QString *error)
     return true;
 }
 
-QList<Machine> Database::all()
+QList<Machine> Database::all(QString *error)
 {
+    if (error) error->clear();
     QList<Machine> list;
     const QSqlDatabase activeDb = QSqlDatabase::database(QSqlDatabase::defaultConnection, false);
     const bool oracle = activeDb.isValid() && activeDb.driverName() == QStringLiteral("QODBC");
@@ -672,12 +652,16 @@ QList<Machine> Database::all()
     QSqlQuery q;
     q.setForwardOnly(true);
     if (!q.exec(sql)) {
+        if (error) *error = q.lastError().text();
         qWarning() << "Database::all failed:" << q.lastError().text();
         return list;
     }
     while (q.next()) list.append(fromQuery(q));
-    if (q.lastError().isValid())
+    if (q.lastError().isValid()) {
+        if (error) *error = q.lastError().text();
         qWarning() << "Database::all fetch failed:" << q.lastError().text();
+        return {};
+    }
     return list;
 }
 QList<MachineReading> Database::allReadings()
@@ -1006,6 +990,9 @@ DetailsDialog::~DetailsDialog()
 #include <QMenu>
 #include <QMessageBox>
 #include <QPageSize>
+#include <QSaveFile>
+#include <QDateTime>
+#include <QPageLayout>
 #include <QPdfWriter>
 #include <QPushButton>
 #include <QRegularExpressionValidator>
@@ -1673,41 +1660,103 @@ void MachinesPage::onApplyOptimizedPlan()
 
 void MachinesPage::onExportPdf()
 {
-    const QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exporter la liste des machines"),
-                                                      QStringLiteral("liste_machines.pdf"),
-                                                      QStringLiteral("PDF (*.pdf)"));
-    if (path.isEmpty()) return;
-
-    QString rows;
-    for (const Machine &m : std::as_const(m_view)) {
-        const QString alert = m.raisonMaintenance();
-        rows += QStringLiteral("<tr><td>%1</td><td>%2</td><td>%3</td><td>%4</td><td>%5</td>"
-                               "<td>%6</td><td>%7</td><td>%8</td><td>%9</td></tr>")
-                    .arg(m.id, m.nom.toHtmlEscaped(), m.type, m.etat,
-                         QStringLiteral("%1 h").arg(m.heuresFonctionnement, 0, 'f', 1),
-                         QString::number(m.piecesProduites),
-                         QStringLiteral("%1 h").arg(m.heuresArret, 0, 'f', 1),
-                         m.prochaineMaintenance.toString(QStringLiteral("dd/MM/yyyy")), alert);
+    // Relire toute la base : le filtre de recherche et la pagination restent indépendants du PDF.
+    QString error;
+    const QList<Machine> machines = Database::all(&error);
+    if (!error.isEmpty()) {
+        QMessageBox::critical(this, QStringLiteral("Export PDF"),
+            QStringLiteral("Impossible de lire la liste complète des machines :\n%1").arg(error));
+        return;
     }
-    const QString html = QStringLiteral(
-        "<h1 style='color:#0a2748'>FashioNova – Liste des machines</h1>"
-        "<p>Édité le %1 – %2 machine(s)</p>"
-        "<table border='1' cellspacing='0' cellpadding='5' width='100%'>"
-        "<tr style='background:#efe3cf'><th>ID_Machine</th><th>Nom_Machine</th><th>Type_Machine</th>"
-        "<th>Etat</th><th>Heures fonctionnement</th><th>Pièces produites</th><th>Heures d'arrêt</th>"
-        "<th>Date prochaine maintenance</th><th>Alerte</th></tr>%3</table>")
-        .arg(QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy")))
-        .arg(m_view.size())
-        .arg(rows);
+    QString path = QFileDialog::getSaveFileName(this, QStringLiteral("Exporter toutes les machines"),
+        QStringLiteral("FashionNova_Machines_%1.pdf").arg(QDate::currentDate().toString(QStringLiteral("yyyy-MM-dd"))),
+        QStringLiteral("PDF (*.pdf)"));
+    if (path.isEmpty()) return;
+    if (!path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive)) path += QStringLiteral(".pdf");
 
-    QPdfWriter writer(path);
-    writer.setPageSize(QPageSize(QPageSize::A4));
-    writer.setPageMargins(QMarginsF(15, 15, 15, 15));
-    QTextDocument doc;
-    doc.setHtml(html);
-    doc.print(&writer);
+    int available = 0, maintenance = 0, unavailable = 0;
+    QString rows;
+    for (int i = 0; i < machines.size(); ++i) {
+        const Machine &m = machines.at(i);
+        if (m.etat == Etat::disponible()) ++available;
+        else if (m.etat == Etat::maintenance()) ++maintenance;
+        else if (m.etat == Etat::indisponible()) ++unavailable;
+        const QString color = m.etat == Etat::disponible() ? QStringLiteral("#23754b")
+            : m.etat == Etat::maintenance() ? QStringLiteral("#956014") : QStringLiteral("#b43b3b");
+        const QString alert = m.raisonMaintenance();
+        const QStringList cells = {
+            m.id, m.nom, m.type, m.etat,
+            QStringLiteral("%1 h").arg(m.heuresFonctionnement, 0, 'f', 1),
+            QString::number(m.piecesProduites),
+            QStringLiteral("%1 h").arg(m.heuresArret, 0, 'f', 1),
+            m.prochaineMaintenance.toString(QStringLiteral("dd/MM/yyyy")),
+            alert.isEmpty() ? QStringLiteral("À jour") : alert
+        };
+        rows += QStringLiteral("<tr bgcolor='%1'>").arg(i % 2 ? QStringLiteral("#f4f6f8") : QStringLiteral("#ffffff"));
+        for (int col = 0; col < cells.size(); ++col) {
+            const QString align = col >= 4 && col <= 7 ? QStringLiteral("center") : QStringLiteral("left");
+            rows += QStringLiteral("<td align='%1' style='color:%2;'>%3</td>")
+                .arg(align, col == 3 ? color : QStringLiteral("#24364b"), cells.at(col).toHtmlEscaped());
+        }
+        rows += QStringLiteral("</tr>");
+    }
+    if (machines.isEmpty()) rows = QStringLiteral("<tr><td colspan='9'>Aucune machine enregistrée dans la base.</td></tr>");
 
-    emit notify(QStringLiteral("PDF exporté : %1").arg(path), false);
+    const QString html = QStringLiteral(R"HTML(
+        <html><head><style>
+        body { font-family:'Segoe UI'; color:#24364b; font-size:9pt; }
+        h1 { color:#0a2748; font-size:22pt; margin:0; }
+        p { margin-top:5px; margin-bottom:10px; }
+        th { color:#ffffff; font-size:9pt; }
+        td { vertical-align:middle; }
+        </style></head><body>
+        <table width='100%' cellspacing='0' cellpadding='0'><tr>
+          <td width='14%'><img src='qrc:/images/logo.png' width='86' height='86'></td>
+          <td width='59%'><h1>FashionNova</h1><p>GESTION DES MACHINES<br>Inventaire complet du parc</p></td>
+          <td width='27%' align='right'>RAPPORT D’INVENTAIRE<br>Édité le %1<br>Référence : MACH-%2</td>
+        </tr></table>
+        <hr color='#c9a36a'>
+        <p><b>%3 machines</b> &nbsp; | &nbsp; %4 disponibles &nbsp; | &nbsp; %5 en maintenance &nbsp; | &nbsp; %6 indisponibles</p>
+        <p style='color:#65758a;'>Toutes les machines enregistrées dans la base, indépendamment de la recherche affichée.</p>
+        <table width='100%' border='0' cellspacing='0' cellpadding='7' style='border:1px solid #dce2e9;'>
+        <thead><tr bgcolor='#0a2748'>
+        <th width='7%'>ID</th><th width='16%'>Nom de la machine</th><th width='9%'>Type</th><th width='12%'>État</th>
+        <th width='10%'>Heures de<br>fonctionnement</th><th width='8%'>Pièces<br>produites</th>
+        <th width='8%'>Heures<br>d’arrêt</th><th width='11%'>Prochaine<br>maintenance</th><th width='19%'>Suivi de maintenance</th>
+        </tr></thead><tbody>%7</tbody></table>
+        <p style='font-size:8pt;color:#65758a;'>FashionNova · Gestion du parc machines · Document généré depuis l’application</p>
+        </body></html>)HTML")
+        .arg(QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm")))
+        .arg(QDate::currentDate().toString(QStringLiteral("yyyyMMdd")))
+        .arg(machines.size()).arg(available).arg(maintenance).arg(unavailable).arg(rows);
+
+    // Écriture atomique : un échec ne remplace pas un rapport déjà existant.
+    QSaveFile output(path);
+    if (!output.open(QIODevice::WriteOnly)) {
+        QMessageBox::critical(this, QStringLiteral("Export PDF"), output.errorString());
+        return;
+    }
+    {
+        QPdfWriter writer(&output);
+        writer.setTitle(QStringLiteral("FashionNova — Inventaire complet des machines"));
+        writer.setCreator(QStringLiteral("FashionNova — Gestion des Machines"));
+        writer.setResolution(144);
+        writer.setPageSize(QPageSize(QPageSize::A4));
+        writer.setPageOrientation(QPageLayout::Landscape);
+        writer.setPageMargins(QMarginsF(12, 12, 12, 12));
+        QTextDocument doc;
+        doc.setDefaultFont(QFont(QStringLiteral("Segoe UI"), 9));
+        doc.setDocumentMargin(0);
+        doc.addResource(QTextDocument::ImageResource, QUrl(QStringLiteral("qrc:/images/logo.png")),
+                        QImage(QStringLiteral(":/images/logo.png")));
+        doc.setHtml(html);
+        doc.print(&writer);
+    }
+    if (!output.commit()) {
+        QMessageBox::critical(this, QStringLiteral("Export PDF"), output.errorString());
+        return;
+    }
+    emit notify(QStringLiteral("PDF exporté : %1 machines — %2").arg(machines.size()).arg(path), false);
     QDesktopServices::openUrl(QUrl::fromLocalFile(path));
 }
 
@@ -2387,8 +2436,8 @@ int main(int argc, char *argv[])
     if (!Database::open(&error)) {
         QMessageBox::critical(nullptr, QStringLiteral("Base de données"),
                               QStringLiteral("Impossible de se connecter à Oracle :\n%1\n\n"
-                                             "Vérifiez le pilote Oracle ODBC 64 bits, le DSN FASHIONOVA_XE, "
-                                             "le service Oracle et le compte FASHIONOVA.").arg(error));
+                                             "Vérifiez le pilote Oracle ODBC 64 bits, la source ODBC commune, "
+                                             "le service Oracle et le compte fashionova_user.").arg(error));
         return 1;
     }
 

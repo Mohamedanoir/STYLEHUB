@@ -151,7 +151,7 @@ class Database
 public:
     static bool open(QString *error = nullptr);
 
-    static QList<Machine> all();
+    static QList<Machine> all(QString *error = nullptr);
     static QList<MachineReading> allReadings();
     static QList<MaintenanceRecord> allMaintenanceRecords();
     static bool insert(const Machine &m, QString *error = nullptr);
