@@ -7,6 +7,8 @@
 #include "ui_mainwindow.h"
 
 #include "ui_detailsdialog.h"
+#include <QAbstractTextDocumentLayout>
+#include <QTextOption>
 
 // ================= source fusionné : machine.cpp =================
 int Machine::joursRestants() const
@@ -1760,7 +1762,7 @@ void MachinesPage::onExportPdf()
     if (!path.endsWith(QStringLiteral(".pdf"), Qt::CaseInsensitive)) path += QStringLiteral(".pdf");
 
     int available = 0, maintenance = 0, unavailable = 0;
-    QString rows;
+    QStringList pdfRows;
     for (int i = 0; i < machines.size(); ++i) {
         const Machine &m = machines.at(i);
         if (m.etat == Etat::disponible()) ++available;
@@ -1777,23 +1779,28 @@ void MachinesPage::onExportPdf()
             m.prochaineMaintenance.toString(QStringLiteral("dd/MM/yyyy")),
             alert.isEmpty() ? QStringLiteral("À jour") : alert
         };
-        rows += QStringLiteral("<tr bgcolor='%1'>").arg(i % 2 ? QStringLiteral("#f4f6f8") : QStringLiteral("#ffffff"));
+        QString row = QStringLiteral("<tr bgcolor='%1'>").arg(i % 2 ? QStringLiteral("#f4f6f8") : QStringLiteral("#ffffff"));
         for (int col = 0; col < cells.size(); ++col) {
             const QString align = col >= 4 && col <= 7 ? QStringLiteral("center") : QStringLiteral("left");
-            rows += QStringLiteral("<td align='%1' style='color:%2;'>%3</td>")
-                .arg(align, col == 3 ? color : QStringLiteral("#24364b"), cells.at(col).toHtmlEscaped());
+            const QString extra = col == 0
+                ? QStringLiteral("white-space:nowrap;font-family:Consolas;font-size:8pt;") : QString();
+            row += QStringLiteral("<td align='%1' style='color:%2;%3'>%4</td>")
+                .arg(align, col == 3 ? color : QStringLiteral("#24364b"), extra, cells.at(col).toHtmlEscaped());
         }
-        rows += QStringLiteral("</tr>");
+        row += QStringLiteral("</tr>");
+        pdfRows.append(row);
     }
-    if (machines.isEmpty()) rows = QStringLiteral("<tr><td colspan='9'>Aucune machine enregistrée dans la base.</td></tr>");
+    if (pdfRows.isEmpty()) pdfRows.append(QStringLiteral("<tr><td colspan='9'>Aucune machine enregistrée dans la base.</td></tr>"));
 
-    const QString html = QStringLiteral(R"HTML(
+    const QDateTime generatedAt = QDateTime::currentDateTime();
+    const auto pageHtml = [&](const QString &rows) {
+        return QStringLiteral(R"HTML(
         <html><head><style>
         body { font-family:'Segoe UI'; color:#24364b; font-size:9pt; }
         h1 { color:#0a2748; font-size:22pt; margin:0; }
         p { margin-top:5px; margin-bottom:10px; }
-        th { color:#ffffff; font-size:9pt; }
-        td { vertical-align:middle; }
+        th { color:#ffffff; font-size:8.5pt; }
+        td { vertical-align:middle; font-size:9pt; }
         </style></head><body>
         <table width='100%' cellspacing='0' cellpadding='0'><tr>
           <td width='14%'><img src='qrc:/images/logo.png' width='86' height='86'></td>
@@ -1803,17 +1810,18 @@ void MachinesPage::onExportPdf()
         <hr color='#c9a36a'>
         <p><b>%3 machines</b> &nbsp; | &nbsp; %4 disponibles &nbsp; | &nbsp; %5 en maintenance &nbsp; | &nbsp; %6 indisponibles</p>
         <p style='color:#65758a;'>Toutes les machines enregistrées dans la base, indépendamment de la recherche affichée.</p>
-        <table width='100%' border='0' cellspacing='0' cellpadding='7' style='border:1px solid #dce2e9;'>
+        <table width='100%' border='0' cellspacing='0' cellpadding='5' style='border:1px solid #dce2e9;'>
         <thead><tr bgcolor='#0a2748'>
-        <th width='7%'>ID</th><th width='16%'>Nom de la machine</th><th width='9%'>Type</th><th width='12%'>État</th>
-        <th width='10%'>Heures de<br>fonctionnement</th><th width='8%'>Pièces<br>produites</th>
-        <th width='8%'>Heures<br>d’arrêt</th><th width='11%'>Prochaine<br>maintenance</th><th width='19%'>Suivi de maintenance</th>
+        <th width='9%'>ID</th><th width='18%'>Nom de la machine</th><th width='8%'>Type</th><th width='11%'>État</th>
+        <th width='11%'>Heures de<br>fonctionnement</th><th width='8%'>Pièces<br>produites</th>
+        <th width='7%'>Heures<br>d’arrêt</th><th width='11%'>Prochaine<br>maintenance</th><th width='17%'>Suivi de maintenance</th>
         </tr></thead><tbody>%7</tbody></table>
         <p style='font-size:8pt;color:#65758a;'>FashionNova · Gestion du parc machines · Document généré depuis l’application</p>
         </body></html>)HTML")
-        .arg(QDateTime::currentDateTime().toString(QStringLiteral("dd/MM/yyyy à HH:mm")))
-        .arg(QDate::currentDate().toString(QStringLiteral("yyyyMMdd")))
+        .arg(generatedAt.toString(QStringLiteral("dd/MM/yyyy à HH:mm")))
+        .arg(generatedAt.date().toString(QStringLiteral("yyyyMMdd")))
         .arg(machines.size()).arg(available).arg(maintenance).arg(unavailable).arg(rows);
+    };
 
     // Écriture atomique : un échec ne remplace pas un rapport déjà existant.
     QSaveFile output(path);
@@ -1829,13 +1837,73 @@ void MachinesPage::onExportPdf()
         writer.setPageSize(QPageSize(QPageSize::A4));
         writer.setPageOrientation(QPageLayout::Landscape);
         writer.setPageMargins(QMarginsF(12, 12, 12, 12));
+        QPainter painter;
+        if (!painter.begin(&writer)) {
+            QMessageBox::critical(this, QStringLiteral("Export PDF"),
+                                  QStringLiteral("Impossible de préparer le document PDF."));
+            return;
+        }
+        const qreal pageWidth = writer.width();
+        const qreal contentHeight = writer.height() - 40;
         QTextDocument doc;
+        doc.documentLayout()->setPaintDevice(&writer);
         doc.setDefaultFont(QFont(QStringLiteral("Segoe UI"), 9));
         doc.setDocumentMargin(0);
-        doc.addResource(QTextDocument::ImageResource, QUrl(QStringLiteral("qrc:/images/logo.png")),
-                        QImage(QStringLiteral(":/images/logo.png")));
-        doc.setHtml(html);
-        doc.print(&writer);
+        QTextOption textOption = doc.defaultTextOption();
+        textOption.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        doc.setDefaultTextOption(textOption);
+        const QImage logo(QStringLiteral(":/images/logo.png"));
+        const auto preparePage = [&](const QString &rows) {
+            doc.setHtml(pageHtml(rows));
+            doc.addResource(QTextDocument::ImageResource,
+                            QUrl(QStringLiteral("qrc:/images/logo.png")), logo);
+            doc.setTextWidth(pageWidth);
+            return doc.documentLayout()->documentSize().height();
+        };
+
+        // Measure complete rows before painting each physical PDF page.
+        QStringList pages;
+        int index = 0;
+        while (index < pdfRows.size()) {
+            QString rows;
+            while (index < pdfRows.size()) {
+                const QString candidate = rows + pdfRows.at(index);
+                if (preparePage(candidate) > contentHeight) {
+                    if (rows.isEmpty()) {
+                        painter.end();
+                        QMessageBox::critical(this, QStringLiteral("Export PDF"),
+                            QStringLiteral("Une ligne est trop longue pour une page. "
+                                           "Raccourcissez le nom de cette machine."));
+                        return;
+                    }
+                    break;
+                }
+                rows = candidate;
+                ++index;
+            }
+            pages.append(rows);
+        }
+
+        for (int page = 0; page < pages.size(); ++page) {
+            if (page > 0 && !writer.newPage()) {
+                painter.end();
+                QMessageBox::critical(this, QStringLiteral("Export PDF"),
+                                      QStringLiteral("Impossible d'ajouter une page au PDF."));
+                return;
+            }
+            preparePage(pages.at(page));
+            doc.drawContents(&painter, QRectF(0, 0, pageWidth, contentHeight));
+            painter.setPen(QColor(QStringLiteral("#65758a")));
+            painter.setFont(QFont(QStringLiteral("Segoe UI"), 8));
+            painter.drawText(QRectF(0, contentHeight + 10, pageWidth, 24),
+                             Qt::AlignRight | Qt::AlignVCenter,
+                             QStringLiteral("Page %1 / %2").arg(page + 1).arg(pages.size()));
+        }
+        if (!painter.end()) {
+            QMessageBox::critical(this, QStringLiteral("Export PDF"),
+                                  QStringLiteral("L'écriture du document PDF a échoué."));
+            return;
+        }
     }
     if (!output.commit()) {
         QMessageBox::critical(this, QStringLiteral("Export PDF"), output.errorString());

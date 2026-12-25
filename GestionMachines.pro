@@ -28,3 +28,6 @@ DISTFILES += README.txt VALIDATION_S13.md BASE_COMMUNE.md oracle_schema.sql \
              arduino/README.md arduino/Test_lcd2/Test_lcd2.ino
 
 DISTFILES += migration_photos_machines.sql PHOTOS.md
+
+DISTFILES += tests/pdf_export_test.cpp tests/pdf_export_test.pro \
+             tests/check_pdf_layout.py tests/README.md

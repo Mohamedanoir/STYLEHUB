@@ -1,0 +1,9 @@
+QT += widgets sql svg serialport testlib pdf
+CONFIG += c++17 console release
+CONFIG -= app_bundle debug
+TARGET = PdfExportTest
+INCLUDEPATH += ../src ../forms
+SOURCES += pdf_export_test.cpp ../src/connection.cpp
+HEADERS += ../src/machine.h ../src/connection.h
+FORMS += ../src/machine.ui ../forms/mainwindow.ui ../forms/detailsdialog.ui
+RESOURCES += ../resources.qrc

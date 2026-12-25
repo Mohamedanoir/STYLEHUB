@@ -48,10 +48,11 @@ complet de l'equipe est gere dans le projet d'integration.
 - CMake avec le meme kit : configuration et compilation Release reussies.
 - Arduino Builder 1.8.19, arduino:avr:uno, bibliotheques locales : verification reussie.
   Programme : 13 670 / 32 256 octets (42 %). RAM statique : 750 / 2 048 octets (36 %).
-- Lecture du code PDF : requete complete Database::all, logo et A4 paysage presents.
-- Les scripts SQL n'ont pas ete executes ; le montage n'a pas ete televerse ni actionne.
-- Les essais interactifs Oracle, PDF visuel et materiels restent a refaire sur le PC
-  de demonstration avec la base et le montage connectes.
+- PDF : export reel teste avec 10 machines, 75 machines et une liste vide, meme avec recherche active.
+  Identifiants complets, noms de 200 caracteres, dates sur la meme page, en-tetes et pagination verifies.
+- Aucun script Oracle ni televersement du montage effectue par la validation automatique.
+- L'utilisateur a confirme l'ajout TEST S13, sa modification, sa recherche et sa conservation apres redemarrage.
+- Les essais du planning sur Oracle et du montage materiel restent a effectuer sur le PC de demonstration.
 
 ## Harmonisation de l'interface avec l'integration
 
@@ -85,3 +86,27 @@ champ, relecture des couleurs, rejet d'une image invalide, photo vide et
 connexion fermee. Ces tests ont reussi. Aucune suppression de photo utilisateur.
 La migration et les liaisons de parametres ODBC restent a verifier sur Oracle ;
 aucune migration n'a ete executee dans la base de l'equipe depuis cette session.
+
+## Pagination PDF et regression finale
+
+Le document est construit page par page apres mesure de chaque ligne. Une machine
+reste entiere sur une page ; le logo, les totaux et les titres du tableau sont
+repetes. La colonne ID est elargie et ne coupe plus l'identifiant. Les noms longs
+reviennent a la ligne dans leur cellule. Le fichier reste ecrit de facon atomique.
+
+Controles reussis sur Qt 6.7.3 MinGW :
+- 10 machines : une page ; 75 machines avec noms longs : 21 pages ; liste vide : une page.
+- Recherche active sur une seule ligne : l'export contient toujours l'inventaire complet.
+- Les identifiants, noms complets et dates sont retrouves sur la meme page.
+- Les pages sont rendues et controlees ; aucune sortie de texte hors des marges.
+- Une seconde lecture avec pypdf et pdfplumber confirme le contenu et les positions.
+- CRUD, refus d'un nom vide, performances attendues a 90 et 45 pour cent,
+  priorites de maintenance, week-ends, conflits par type et capacite de huit heures.
+- Enregistrement d'un planning et annulation integrale si une machine manque,
+  puis suppression de la machine de test et de son historique, sur SQLite prive.
+
+Les tests n'utilisent pas les donnees Oracle de l'equipe. La boite de choix du
+chemin est remplacee par un chemin de test ; le moteur d'export reel est exerce.
+Les essais d'ajout, modification, recherche et redemarrage dans l'application
+ont ete confirmes par l'utilisateur ; le montage reste debranche pour cette seance.
+Reproduction : tests/README.md.

@@ -34,7 +34,8 @@ Metiers et PDF
 Le planning propose des dates selon l'etat, le retard, les jours ouvrables
 et les conflits par type. Son enregistrement utilise une transaction Oracle.
 Le PDF relit toutes les machines en base, meme apres une recherche, et
-contient le logo, les compteurs et un tableau au format A4 paysage.
+contient le logo, les compteurs et un tableau au format A4 paysage. Les lignes
+restent entieres, avec un en-tete repete et une numerotation des pages.
 Les photos choisies sont copiees dans le dossier de l'application et leur chemin
 est conserve dans MACHINES.PHOTO (Oracle) ou machine.Photo (SQLite). Executer
 migration_photos_machines.sql sur une ancienne base Oracle. Voir PHOTOS.md.
@@ -51,3 +52,5 @@ Voir arduino/README.md pour le cablage et les essais.
 Git
 Branche individuelle : gestion-des-machines. Publication par commit/push.
 Les constructions build*/ et les reglages Qt Creator locaux sont ignores.
+
+Validation de regression PDF et metiers : voir tests/README.md.
