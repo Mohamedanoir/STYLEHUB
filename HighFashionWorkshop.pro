@@ -1,4 +1,4 @@
-QT += widgets sql multimedia
+QT += widgets sql multimedia serialport
 
 CONFIG += c++17
 # Les vidéos de Maquettes alourdissent le C++ généré par rcc en mode standard.
@@ -75,3 +75,7 @@ RESOURCES += machines/machines.qrc
 
 HEADERS += $$PWD/fashionovapdf.h
 HEADERS += $$PWD/statistiquesstyle.h
+
+# Integration Arduino (convoyeur) : liaison serie, notifications, mise a jour Oracle
+SOURCES += arduino.cpp notificationarduino.cpp alertearduino.cpp
+HEADERS += arduino.h notificationarduino.h alertearduino.h

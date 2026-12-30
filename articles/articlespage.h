@@ -13,6 +13,8 @@ public:
     explicit ArticlesPage(QWidget *parent = nullptr);
     ~ArticlesPage();
     void actualiser();
+    void selectionnerArticle(int id);   // ouvre la fiche : sélectionne la ligne de l'article
+    void actualiserStock();   // relit ARTICLES (appelé à chaque article compté par l'Arduino)
 private slots:
     void onAdd();void onMod();void onDel();
     void reset();void loadData();void refresh();void exportPdf();void onRow();void onImg();void stockAssistant();

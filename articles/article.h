@@ -45,6 +45,10 @@ public:
     static bool supprimer(const QString &id);    // Delete
     static bool existe(const QString &id);       // vérifie l'unicité de l'ID
 
+    // Intégration Arduino (convoyeur) : lecture / incrément du stock dans Oracle
+    static bool infosStock(int id, QString *nom, int *stock);                  // false si l'ID n'existe pas
+    static bool incrementerStock(int id, int quantite, QString *erreur = nullptr);
+
 private:
     QString id, nom, cat;
     double  prix = 0;

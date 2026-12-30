@@ -87,3 +87,22 @@ visage. La capture enregistre une image temoin et son descripteur dans Oracle.
 Pour se connecter ensuite, choisir Connexion par visage et suivre l'invite de
 mouvement, puis revenir de face. Le seuil de comparaison est une similarite
 cosinus de 0,55 avec une marge entre les deux meilleurs candidats.
+
+Integration Arduino (convoyeur)
+-------------------------------
+- Installer le module Qt Serial Port pour le kit (QT += serialport est deja dans le .pro).
+- Televerser arduino_sketch/convoyeur_stylehub/convoyeur_stylehub.ino sur la carte (9600 bauds).
+- Brancher la carte AVANT ou APRES le lancement : l'application se reconnecte seule (toutes les 3 s).
+  Fermer le moniteur serie de l'IDE Arduino (un seul programme peut utiliser le port COM).
+- Clavier : saisir l'ID article (2 chiffres) puis *  -> le convoyeur demarre.
+  # efface la saisie ; D termine la session pour saisir un autre ID.
+- Chaque article detecte : ARTICLES.QUANTITE_STOCK +1 dans Oracle (un article « Rupture de stock »
+  repasse « Disponible »), notification instantanee sur tous les modules et tableau Articles actualise.
+- Alarme (7 s sans article) : notification rouge clignotante « Probleme avec l'article » + buzzer.
+- L'ID saisi doit exister dans ARTICLES (sinon notification d'avertissement, stock inchange).
+- Une fenetre « ALERTE CONVOYEUR » s'ouvre automatiquement quand le buzzer se declenche (article, heure, duree,
+  historique, bouton « Voir l'article ») et passe en vert « ALERTE RESOLUE » quand un article repasse.
+- Sans carte : appuyer sur F9 dans l'application affiche l'alerte (simulation) ; F9 de nouveau la resout.
+- Surveillance cote Qt : si le compteur de la notification n'augmente pas pendant 8 s, la fenetre d'alerte
+  s'affiche (meme sans message ALARM de la carte). Delai modifiable : Arduino::definirDelaiSansArticle(ms).
+
