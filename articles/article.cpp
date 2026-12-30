@@ -14,11 +14,11 @@ bool Article::ajouter()
 {
     QSqlQuery q;
     // These foreign-key columns are NOT NULL in the existing Oracle schema.
-    // Use the first available maquette and machine as the default association.
+    // Keep the existing default machine, and use the maquette chosen in the form.
     q.prepare("INSERT INTO ARTICLES (ID_Article, Nom_Article, Categorie, Prix, Quantite_Stock, "
               "Date_Ajout, Statut, Demande, Image, Description, ID_MAQUETTE, ID_MACHINE) "
               "VALUES (:id, :nom, :cat, :prix, :qte, :date, :st, :dem, :img, :desc, "
-              "(SELECT MIN(ID_MAQUETTE) FROM MAQUETTES), "
+              ":maquette, "
               "(SELECT MIN(ID_MACHINE) FROM MACHINES))");
     q.bindValue(":id",   id);
     q.bindValue(":nom",  nom);
@@ -30,17 +30,23 @@ bool Article::ajouter()
     q.bindValue(":dem",  dem);
     q.bindValue(":img",  img);
     q.bindValue(":desc", desc);
+    q.bindValue(":maquette", maquetteId);
     if (!q.exec()) { qDebug() << "ajouter :" << q.lastError().text(); return false; }
     return true;
 }
 
 // ---------- READ ----------
-QVector<Article> Article::afficher()
+QVector<Article> Article::afficher(const QString &maquetteId)
 {
     QVector<Article> list;
     QSqlQuery q;
-    q.prepare("SELECT ID_Article, Nom_Article, Categorie, Prix, Quantite_Stock, Date_Ajout, "
-              "Statut, Demande, Image, Description FROM ARTICLES ORDER BY ID_Article");
+    QString sql = QStringLiteral("SELECT ID_Article, Nom_Article, Categorie, Prix, Quantite_Stock, Date_Ajout, "
+                                 "Statut, Demande, Image, Description, ID_MAQUETTE FROM ARTICLES");
+    if (!maquetteId.isEmpty())
+        sql += QStringLiteral(" WHERE ID_MAQUETTE=:maquette");
+    q.prepare(sql + QStringLiteral(" ORDER BY ID_ARTICLE"));
+    if (!maquetteId.isEmpty())
+        q.bindValue(":maquette", maquetteId);
     if (!q.exec()) { qDebug() << "afficher :" << q.lastError().text(); return list; }
     while (q.next()) {
         list << Article(q.value(0).toString(), q.value(1).toString(), q.value(2).toString(),
@@ -48,6 +54,7 @@ QVector<Article> Article::afficher()
                         q.value(6).toString(), q.value(9).toString(), q.value(7).toInt(),
                         q.value(8).toString().startsWith(":/images/")
                             ? ":/articles" + q.value(8).toString().mid(1) : q.value(8).toString());
+        list.last().setMaquetteId(q.value(10).toString());
     }
     return list;
 }
@@ -57,7 +64,7 @@ bool Article::modifier()
 {
     QSqlQuery q;
     q.prepare("UPDATE ARTICLES SET Nom_Article=:nom, Categorie=:cat, Prix=:prix, Quantite_Stock=:qte, "
-              "Date_Ajout=:date, Statut=:st, Demande=:dem, Image=:img, Description=:desc "
+              "Date_Ajout=:date, Statut=:st, Demande=:dem, Image=:img, Description=:desc, ID_MAQUETTE=:maquette "
               "WHERE ID_Article=:id");
     q.bindValue(":nom",  nom);
     q.bindValue(":cat",  cat);
@@ -68,6 +75,7 @@ bool Article::modifier()
     q.bindValue(":dem",  dem);
     q.bindValue(":img",  img);
     q.bindValue(":desc", desc);
+    q.bindValue(":maquette", maquetteId);
     q.bindValue(":id",   id);
     if (!q.exec()) { qDebug() << "modifier :" << q.lastError().text(); return false; }
     return q.numRowsAffected() > 0;

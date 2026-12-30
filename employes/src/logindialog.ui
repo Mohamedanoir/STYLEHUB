@@ -577,11 +577,11 @@ depuis un seul espace élégant.</string>
             <property name="minimumSize">
              <size>
               <width>0</width>
-              <height>64</height>
+              <height>46</height>
              </size>
             </property>
             <property name="placeholderText">
-             <string>Sélectionnez votre rôle</string>
+             <string>Sélectionnez votre rôle (facultatif)</string>
             </property>
             <property name="currentIndex">
              <number>-1</number>
@@ -591,17 +591,32 @@ depuis un seul espace élégant.</string>
             </property>
             <item>
              <property name="text">
-              <string>Employé</string>
+              <string>Responsable Commandes</string>
              </property>
             </item>
             <item>
              <property name="text">
-              <string>Employé</string>
+              <string>Responsable RH</string>
              </property>
             </item>
             <item>
              <property name="text">
-              <string>Employé</string>
+              <string>Designer</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Responsable Client</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Responsable Machine</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Responsable Article</string>
              </property>
             </item>
            </widget>

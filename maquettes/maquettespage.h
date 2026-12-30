@@ -37,6 +37,7 @@ public:
     ~MaquettesPage();
 
     void rechargerEmployes();
+    void actualiserArticlesAssocies();
 
 signals:
     void basculerNavigationDemandee();
@@ -96,6 +97,7 @@ private:
 
     QLineEdit   *m_rechercheGlobale = nullptr;
     QLabel      *m_badgeCloche = nullptr;
+    QLabel      *m_articlesAssocies = nullptr;
 
     QLineEdit   *m_editId = nullptr;
     QLineEdit   *m_editNom = nullptr;

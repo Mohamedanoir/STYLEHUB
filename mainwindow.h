@@ -6,6 +6,8 @@
 #include <QPointer>
 #include <QString>
 #include <QVector>
+#include <QSet>
+#include <functional>
 
 #include "client.h"
 
@@ -67,6 +69,8 @@ private:
     void updateStatsLayout();
     void refreshHistorique();
 
+    QSet<int> modulesAutorises;
+    std::function<void(int, const QString &)> naviguerModule;
     Ui::MainWindow *ui;
     EmployesPage *vueEmployes = nullptr;
     MachinesModulePage *vueMachines = nullptr;

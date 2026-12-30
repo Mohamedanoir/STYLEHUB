@@ -1,4 +1,5 @@
 #include "logindialog.h"
+#include "faceconnexion.h"
 #include "ui_logindialog.h"
 
 #include <QFile>
@@ -14,7 +15,6 @@
 #include <QPixmap>
 #include <QPushButton>
 #include <QScreen>
-#include <QSet>
 #include <QSettings>
 
 LoginDialog::LoginDialog(QWidget *parent)
@@ -43,25 +43,11 @@ LoginDialog::LoginDialog(QWidget *parent)
                       QStringLiteral("\nQDialog#LoginDialog{background-color:#F4EBDF;}"));
 
     ui->lblLogin->setText(QStringLiteral("ID Employé"));
-    ui->loginEdit->setPlaceholderText(QStringLiteral("Entrez votre ID, ex. EMP001"));
-    ui->roleCombo->clear();
-    ui->roleCombo->setPlaceholderText(QStringLiteral("Sélectionnez votre rôle"));
-    ui->roleCombo->setCurrentIndex(-1);
-    QString databaseError;
-    const QList<Employe> employees = Employe::afficher(&databaseError);
-    QSet<QString> roles;
-    for (const Employe &employee : employees) {
-        const QString role = employee.poste.trimmed();
-        if (!role.isEmpty() && !roles.contains(role.toCaseFolded())) {
-            roles.insert(role.toCaseFolded());
-            ui->roleCombo->addItem(role);
-        }
-    }
+    ui->loginEdit->setPlaceholderText(QStringLiteral("Entrez votre ID, ex. 1"));
     ui->roleCombo->setCurrentIndex(-1);
 
     ajouterIcone(ui->loginEdit, QStringLiteral(":/employes/images/utilisateur.png"), true);
     ajouterIcone(ui->motDePasseEdit, QStringLiteral(":/employes/images/cadenas.png"), true);
-    ajouterIcone(ui->roleCombo, QStringLiteral(":/employes/images/groupe.png"), true);
     auto *showPassword = new QAction(QIcon(QStringLiteral(":/employes/images/oeil.png")),
                                      QStringLiteral("Afficher le mot de passe"), ui->motDePasseEdit);
     ui->motDePasseEdit->addAction(showPassword, QLineEdit::TrailingPosition);
@@ -94,6 +80,36 @@ LoginDialog::LoginDialog(QWidget *parent)
             this, &LoginDialog::tenterConnexion);
     connect(ui->btnMotDePasseOublie, &QPushButton::clicked,
             this, &LoginDialog::motDePasseOublie);
+
+    auto *actionsVisage = new QHBoxLayout;
+    auto *face = new QPushButton(tr("Connexion par visage"), this);
+    auto *inscription = new QPushButton(tr("Enregistrer mon visage"), this);
+    for (auto *bouton : {face, inscription}) {
+        bouton->setAutoDefault(false);
+        bouton->setStyleSheet(QStringLiteral(
+            "QPushButton{color:#1a2840;border:1px solid #bd9861;border-radius:8px;padding:9px;}"
+            "QPushButton:hover{background:#eadcc9;}"));
+        actionsVisage->addWidget(bouton);
+    }
+    ui->formLayout->insertLayout(ui->formLayout->indexOf(ui->btnConnecter) + 1, actionsVisage);
+    connect(face, &QPushButton::clicked, this, [this] {
+        Employe employe;
+        if (ouvrirConnexionVisage(this, &employe))
+            activerConnexion(employe);
+    });
+    connect(inscription, &QPushButton::clicked, this, [this] {
+        Employe employe;
+        QString erreur;
+        if (!Employe::authentifier(ui->loginEdit->text(), ui->motDePasseEdit->text(),
+                                  &employe, &erreur)) {
+            QMessageBox::warning(this, tr("Enregistrer mon visage"), erreur);
+            return;
+        }
+        if (verifierRole(employe) && ouvrirConnexionVisage(this, nullptr, &employe)) {
+            ui->motDePasseEdit->clear();
+            QMessageBox::information(this, tr("Face ID"), tr("L’image témoin de votre compte a été enregistrée."));
+        }
+    });
 }
 
 LoginDialog::~LoginDialog()
@@ -114,13 +130,6 @@ void LoginDialog::reinitialiser()
 
 void LoginDialog::tenterConnexion()
 {
-    if (ui->roleCombo->currentIndex() < 0) {
-        QMessageBox::warning(this, QStringLiteral("Connexion"),
-                             QStringLiteral("Sélectionnez votre rôle."));
-        ui->roleCombo->setFocus();
-        return;
-    }
-
     QString erreur;
     Employe employe;
     if (!Employe::authentifier(ui->loginEdit->text(),
@@ -132,22 +141,34 @@ void LoginDialog::tenterConnexion()
         return;
     }
 
-    if (employe.poste.compare(ui->roleCombo->currentText(), Qt::CaseInsensitive) != 0) {
-        QMessageBox::warning(this, QStringLiteral("Connexion refusée"),
-                             QStringLiteral("Le rôle choisi ne correspond pas au poste associé à cet ID."));
-        ui->motDePasseEdit->selectAll();
-        ui->motDePasseEdit->setFocus();
+    activerConnexion(employe);
+}
+
+void LoginDialog::activerConnexion(const Employe &employe)
+{
+    if (!verifierRole(employe))
         return;
-    }
 
     QSettings settings;
     if (ui->checkSouvenir->isChecked())
-        settings.setValue(QStringLiteral("login/employeeId"), ui->loginEdit->text().trimmed());
+        settings.setValue(QStringLiteral("login/employeeId"), employe.code());
     else
         settings.remove(QStringLiteral("login/employeeId"));
 
     m_employe = employe;
     accept();
+}
+
+bool LoginDialog::verifierRole(const Employe &employe)
+{
+    if (ui->roleCombo->currentIndex() < 0
+        || ui->roleCombo->currentText().compare(employe.poste.simplified(), Qt::CaseInsensitive) == 0)
+        return true;
+
+    QMessageBox::warning(this, tr("Rôle incorrect"),
+                         tr("Le rôle sélectionné ne correspond pas au poste de votre compte."));
+    ui->roleCombo->setFocus();
+    return false;
 }
 
 void LoginDialog::motDePasseOublie()

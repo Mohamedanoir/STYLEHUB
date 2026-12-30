@@ -16,6 +16,7 @@ public:
     int telechargementsContrat = 0;
 
     QString code() const;
+    static bool estAdministrateur(const QString &poste);
 
     static bool authentifier(const QString &identifiant,
                              const QString &motDePasse,
@@ -31,5 +32,6 @@ public:
     bool modifier(QString *erreur = nullptr) const;
     static bool supprimer(qlonglong id, QString *erreur = nullptr);
     static bool changerPresence(qlonglong id, bool present, QString *erreur = nullptr);
+    QString naissancePourContrat() const;
     static QList<Employe> afficher(QString *erreur = nullptr);
 };

@@ -21,7 +21,7 @@ public:
 protected:
     // dessine la carte + le titre, renvoie la zone de contenu (sous le titre)
     QRectF paintFrame(QPainter &p) const;
-    double scale() const { return height() / 186.0; }   // 186 px = hauteur de référence
+    double scale() const { return qBound(0.75, qMin(width() / 310.0, height() / 205.0), 1.30); }
     QFont font(double pt, bool bold = false) const;
 
     QString m_title;

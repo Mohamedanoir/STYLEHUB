@@ -18,8 +18,10 @@ public:
 private slots:
     void tenterConnexion();
     void motDePasseOublie();
+    void activerConnexion(const Employe &employe);
 
 private:
+    bool verifierRole(const Employe &employe);
     void ajouterIcone(QWidget *champ, const QString &image, bool aGauche);
     Ui::LoginDialog *ui;
     Employe m_employe;

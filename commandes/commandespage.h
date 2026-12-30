@@ -27,6 +27,7 @@
 
 class QButtonGroup;
 class CarteCommandes;
+class ArduinoSerialWorker;
 
 class CommandesPage : public QMainWindow
 {
@@ -83,6 +84,9 @@ private slots:
     void filtrerTableau();
     void onDonutAnimationStep(const QVariant &val);
     void recalculerDelaiLivraisonEstime();
+    void actualiserPortsArduino();
+    void basculerConnexionArduino();
+    void traiterMessageArduino(const QString &message);
 
 private:
     CommandeAnwer cTmp;
@@ -112,6 +116,7 @@ private:
     QDateEdit *formDateEdit;
     QComboBox *formStatusCombo;
     QComboBox *formArticleCombo;
+    QString articleHistorique;
     QComboBox *formPaymentCombo;
     QLabel *formPreviewImage;
     QLabel *smartDeliveryDateLabel;
@@ -128,6 +133,10 @@ private:
 
     QLineEdit *searchEdit;
     QLineEdit *searchListe = nullptr;
+    QComboBox *arduinoPortCombo = nullptr;
+    QPushButton *arduinoConnectButton = nullptr;
+    QLabel *arduinoStatusLabel = nullptr;
+    ArduinoSerialWorker *arduinoSerial = nullptr;
     QList<QPushButton *> boutonsPages;
     int pageCommandes = 1;
     QTableWidget *ordersTable;
@@ -161,12 +170,13 @@ private:
     CarteCommandes *carteIntegree = nullptr;
 #endif
     QLabel *donutLabel;
-    QVBoxLayout *legendLayout;
+    QLabel *pourcentagesDonut[4]{};
     QVariantAnimation *donutAnim;
     QLabel *govBarChartLabel; // Label du graphique en barres réelles
     int animCountLivree;
     int animCountEnCours;
     int animCountPrete;
+    int animCountAnnulee;
     int animTotalCmd;
 
     // Labels KPI
@@ -198,6 +208,7 @@ private:
     void rafraichirMarqueursCarte();
     void recalculerStatistiquesEtDonut();
     void dessinerDonut(double progress);
+    bool eventFilter(QObject *objet, QEvent *evenement) override;
 
     bool validateTunisianPhoneNumber(const QString &cleanNumber, QString &operatorName);
 

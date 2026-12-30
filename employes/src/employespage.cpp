@@ -1,5 +1,6 @@
 #include "../../fashionovapdf.h"
 #include "employespage.h"
+#include "contratcdd.h"
 #include <QFile>
 #include <QFileDialog>
 #include <QApplication>
@@ -120,6 +121,31 @@ static QString styleButton(const QString &bg,const QString &fg="white"){return Q
 EmployesPage::EmployesPage(QWidget *p):QMainWindow(p){
     setWindowFlags(Qt::Widget); setWindowTitle("FashionNova — Gestion des Employés");
     buildUi();
+    auto *presenceTimer = new QTimer(this);
+    connect(presenceTimer, &QTimer::timeout, this, [this] {
+        if (!isVisible())
+            return;
+        QString erreur;
+        const auto employes = Employe::afficher(&erreur);
+        if (!erreur.isEmpty())
+            return;
+        QHash<QString, QString> etats;
+        for (const auto &employe : employes)
+            etats.insert(employe.code(), employe.etatPresence);
+        for (auto &employe : m_employees)
+            employe.etatPresence = etats.value(employe.code(), employe.etatPresence);
+        for (int row = 0; row < m_table->rowCount(); ++row) {
+            const auto id = m_table->item(row, 1)->text();
+            if (!etats.contains(id))
+                continue;
+            const bool present = etats.value(id).trimmed().compare(
+                QStringLiteral("PRESENT"), Qt::CaseInsensitive) == 0;
+            auto *presence = m_table->item(row, 6);
+            presence->setText(present ? tr("Présent") : tr("Absent"));
+            presence->setForeground(present ? QColor("#07823D") : QColor("#778899"));
+        }
+    });
+    presenceTimer->start(5000);
 }
 void EmployesPage::buildUi(){
     QWidget *central=new QWidget; setCentralWidget(central);
@@ -127,7 +153,7 @@ void EmployesPage::buildUi(){
     QWidget *right = new QWidget;
     auto *rv = new QVBoxLayout(right);
     rv->setContentsMargins(0, 0, 0, 0);
-    rv->setSpacing(10);
+    rv->setSpacing(0);
     auto *bar = new QWidget;
     bar->setMinimumHeight(65);
     bar->setStyleSheet("background:#FBF8F2;");
@@ -146,7 +172,17 @@ void EmployesPage::buildUi(){
     nomModule->setStyleSheet("color:#082849; font-weight:700; padding:0 8px;");
     bh->addWidget(nomModule);
     rv->addWidget(bar);
-    QLabel *banner=new QLabel;banner->setPixmap(QPixmap(":/employes/assets/banner.png"));banner->setScaledContents(true);banner->setMinimumHeight(110);rv->addWidget(banner);
+    auto *contenuDefilant = new QWidget;
+    auto *dispositionDefilante = new QVBoxLayout(contenuDefilant);
+    dispositionDefilante->setContentsMargins(0, 0, 0, 0);
+    dispositionDefilante->setSpacing(0);
+    auto *banner = new QLabel(contenuDefilant);
+    banner->setObjectName(QStringLiteral("bandeauEmployes"));
+    banner->setPixmap(QPixmap(":/employes/assets/banner.png"));
+    banner->setScaledContents(true);
+    banner->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+    banner->setFixedHeight(128);
+    dispositionDefilante->addWidget(banner);
 
     QWidget *body=new QWidget; body->setStyleSheet("background:#F8F5EF;"); auto *bv=new QVBoxLayout(body);bv->setContentsMargins(12,0,12,0);bv->setSpacing(10);
     auto *split=new QSplitter(Qt::Horizontal);split->setChildrenCollapsible(false);
@@ -160,7 +196,10 @@ void EmployesPage::buildUi(){
     m_prenom->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[\\p{L} '\\-]*")),this));
     // Un salaire reste numérique; on accepte un point ou une virgule et 3 décimales.
     m_salary->setValidator(new QRegularExpressionValidator(QRegularExpression(QStringLiteral("[0-9]*([.,][0-9]{0,3})?")),this));
-    m_poste=new QComboBox;m_poste->addItems({"Manager","Designer","Couturière","Technicien","Responsable RH","Styliste"});
+    m_poste = new QComboBox;
+    m_poste->addItems({"Designer", "Responsable RH", "Responsable Commandes",
+                       "Responsable Client", "Responsable Machine", "Responsable Article",
+                       "Manager", "Couturière", "Technicien", "Styliste"});
     for(QWidget*w:{(QWidget*)m_id,(QWidget*)m_nom,(QWidget*)m_prenom,(QWidget*)m_salary,(QWidget*)m_password,(QWidget*)m_poste})w->setStyleSheet(styleField());
     int r=0;auto add=[&](const QString&l,QWidget*w){
     auto *lab=new QLabel(l);
@@ -189,12 +228,18 @@ void EmployesPage::buildUi(){
 
     QGroupBox*statsBox=new QGroupBox("📊  Statistiques des employés");statsBox->setStyleSheet(formBox->styleSheet());auto*sv=new QVBoxLayout(statsBox);sv->setContentsMargins(8,12,8,10);m_stats=new StatsWidget; m_stats->data=&m_employees;sv->addWidget(m_stats);statsBox->setMinimumHeight(350);bv->addWidget(statsBox,2);
     QScrollArea *scroll=new QScrollArea;
-    scroll->setWidget(body);
+    dispositionDefilante->addWidget(body, 1);
+    scroll->setWidget(contenuDefilant);
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    scroll->setStyleSheet("QScrollArea{background:#171717;border:0;} QScrollBar:vertical{width:14px;background:#252525;margin:0;} QScrollBar::handle:vertical{background:#888;border-radius:7px;min-height:55px;} QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;} QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:#252525;}");
+    scroll->setStyleSheet(
+        "QScrollArea{background:#F8F5EF;border:0;}"
+        "QScrollBar:vertical{width:14px;background:#F8F5EF;margin:0;}"
+        "QScrollBar::handle:vertical{background:#C9AC82;border-radius:7px;min-height:55px;}"
+        "QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical{height:0;}"
+        "QScrollBar::add-page:vertical,QScrollBar::sub-page:vertical{background:#F8F5EF;}");
     rv->addWidget(scroll, 1);
     root->addWidget(right, 1);
 
@@ -263,7 +308,9 @@ void EmployesPage::refresh(){
 }
 void EmployesPage::definirSession(const Employe &employe)
 {
+    m_sessionAdmin = Employe::estAdministrateur(employe.poste);
     m_presenceLabel->setText(tr("Présent : %1 %2").arg(employe.nom, employe.prenom));
+    actualiser();
 }
 
 void EmployesPage::actualiser()
@@ -309,6 +356,10 @@ void EmployesPage::clearForm(){
 void EmployesPage::rowClicked(int row,int){if(row<0||!m_table->item(row,1))return;QString id=m_table->item(row,1)->text();for(const auto&e:m_employees)if(e.code()==id){fillForm(e);break;}}
 void EmployesPage::addEmployee(){
     Employe e=formEmployee();
+    if (!m_sessionAdmin && Employe::estAdministrateur(e.poste)) {
+        QMessageBox::warning(this, tr("Accès refusé"), tr("Seul un administrateur peut créer un compte administrateur."));
+        return;
+    }
     if(!validPersonName(e.nom)||!validPersonName(e.prenom)||e.motDePasse.isEmpty()){
         QMessageBox::warning(this,"Ajouter","Saisissez un nom et un prénom valides (lettres uniquement) ainsi qu'un mot de passe.");return;
     }
@@ -321,6 +372,11 @@ void EmployesPage::addEmployee(){
 void EmployesPage::modifyEmployee(){
     int i=selectedIndex();if(i<0){QMessageBox::information(this,"Modifier","Sélectionnez un employé.");return;}
     Employe e=formEmployee();e.id=m_employees[i].id;
+    if (!m_sessionAdmin && (Employe::estAdministrateur(m_employees[i].poste)
+                            || Employe::estAdministrateur(e.poste))) {
+        QMessageBox::warning(this, tr("Accès refusé"), tr("Seul un administrateur peut modifier un compte administrateur."));
+        return;
+    }
     if(!validPersonName(e.nom)||!validPersonName(e.prenom)){QMessageBox::warning(this,"Modifier","Saisissez un nom et un prénom valides.");return;}
     bool salaryOk=false;double salary=0;salaryOk=parseSalary(m_salary->text(),&salary);
     if(!salaryOk||salary<0||salary>9999999.999){QMessageBox::warning(this,"Modifier","Le salaire doit être compris entre 0 et 9 999 999,999 DT.");return;}
@@ -330,6 +386,10 @@ void EmployesPage::modifyEmployee(){
 }
 void EmployesPage::removeEmployee(){
     int i=selectedIndex();if(i<0)return;
+    if (!m_sessionAdmin && Employe::estAdministrateur(m_employees[i].poste)) {
+        QMessageBox::warning(this, tr("Accès refusé"), tr("Seul un administrateur peut supprimer un compte administrateur."));
+        return;
+    }
     if(QMessageBox::question(this,"Supprimer","Supprimer cet employé ?")==QMessageBox::Yes){
         QString erreur;
         if(!Employe::supprimer(m_employees[i].id,&erreur)){QMessageBox::critical(this,"Supprimer","Oracle a refusé la suppression :\n"+erreur);return;}
@@ -377,84 +437,8 @@ void EmployesPage::downloadContract(qlonglong employeeId)
         return;
     }
 
-    bool pdfReady = false;
-    {
-        QPdfWriter writer(&output);
-        writer.setPageSize(QPageSize(QPageSize::A4));
-        writer.setResolution(96);
-        writer.setPageMargins(QMarginsF(18, 18, 18, 18));
-        writer.setTitle(QStringLiteral("Contrat de travail - %1").arg(it->code()));
-        writer.setCreator(QStringLiteral("FashionNova Employés"));
-
-        QPainter painter;
-        if (painter.begin(&writer)) {
-            const int pageWidth = writer.width();
-            const int pageHeight = writer.height();
-            const int margin = 48;
-            const int contentWidth = pageWidth - 2 * margin;
-
-            painter.fillRect(QRect(0, 0, pageWidth, 145), QColor(QStringLiteral("#0B3B67")));
-            painter.setPen(Qt::white);
-            painter.setFont(QFont(QStringLiteral("Jost"), 24, QFont::Bold));
-            painter.drawText(QRect(margin, 34, contentWidth, 42), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("FASHIONNOVA"));
-            painter.setFont(QFont(QStringLiteral("Jost"), 16, QFont::DemiBold));
-            painter.drawText(QRect(margin, 82, contentWidth, 34), Qt::AlignLeft | Qt::AlignVCenter,
-                             QStringLiteral("CONTRAT DE TRAVAIL"));
-
-            int y = 205;
-            painter.setPen(QColor(QStringLiteral("#0B3B67")));
-            painter.setFont(QFont(QStringLiteral("Jost"), 11));
-            painter.drawText(margin, y, QStringLiteral("Document établi le %1").arg(
-                QDate::currentDate().toString(QStringLiteral("dd/MM/yyyy"))));
-            y += 70;
-
-            painter.setFont(QFont(QStringLiteral("Jost"), 15, QFont::Bold));
-            painter.drawText(margin, y, QStringLiteral("Informations de l'employé"));
-            y += 24;
-            painter.setPen(QColor(QStringLiteral("#D9A04A")));
-            painter.drawLine(margin, y, pageWidth - margin, y);
-            y += 42;
-
-            painter.setPen(QColor(QStringLiteral("#26384A")));
-            painter.setFont(QFont(QStringLiteral("Jost"), 12));
-            const auto drawField = [&](const QString &label, const QString &value) {
-                painter.setFont(QFont(QStringLiteral("Jost"), 11, QFont::DemiBold));
-                painter.drawText(margin, y, label);
-                painter.setFont(QFont(QStringLiteral("Jost"), 12));
-                painter.drawText(margin + 190, y, value);
-                y += 44;
-            };
-            drawField(QStringLiteral("Identifiant"), it->code());
-            drawField(QStringLiteral("Nom et prénom"), it->nom + QStringLiteral(" ") + it->prenom);
-            drawField(QStringLiteral("Poste occupé"), it->poste);
-            drawField(QStringLiteral("Salaire indiqué"), QStringLiteral("%1 DT").arg(
-                QString::number(it->salaire, 'f', 3)));
-
-            y += 20;
-            painter.setFont(QFont(QStringLiteral("Jost"), 11));
-            painter.drawText(QRect(margin, y, contentWidth, 100),
-                Qt::TextWordWrap,
-                QStringLiteral("Le présent document reprend les informations professionnelles enregistrées "
-                               "dans le dossier de l'employé. Les dates et autres modalités du contrat "
-                               "sont à compléter et valider par la direction de FashionNova."));
-
-            const int signatureY = pageHeight - 175;
-            painter.setFont(QFont(QStringLiteral("Jost"), 11, QFont::DemiBold));
-            painter.drawText(margin, signatureY, QStringLiteral("Pour FashionNova"));
-            painter.drawText(pageWidth / 2 + 20, signatureY, QStringLiteral("L'employé(e)"));
-            painter.setPen(QColor(QStringLiteral("#8794A0")));
-            painter.drawLine(margin, signatureY + 85, pageWidth / 2 - 35, signatureY + 85);
-            painter.drawLine(pageWidth / 2 + 20, signatureY + 85, pageWidth - margin, signatureY + 85);
-            painter.setPen(QColor(QStringLiteral("#778899")));
-            painter.setFont(QFont(QStringLiteral("Jost"), 9));
-            painter.drawText(QRect(margin, pageHeight - 55, contentWidth, 20), Qt::AlignCenter,
-                             QStringLiteral("Document généré depuis le dossier employé — %1")
-                                 .arg(it->code()));
-            pdfReady = painter.end();
-        }
-    }
-
+    const bool pdfReady = creerContratCDD(output, it->prenom + QStringLiteral(" ") + it->nom,
+                                         it->naissancePourContrat(), it->poste);
     if (!pdfReady || !output.commit()) {
         output.cancelWriting();
         QMessageBox::critical(this, QStringLiteral("Contrat"),

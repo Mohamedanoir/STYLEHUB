@@ -41,15 +41,15 @@ HEADERS += maquettes/maquettespage.h \
 FORMS += maquettes/maquettespage.ui
 RESOURCES += maquettes/maquettes.qrc
 
-win32: LIBS += -lcrypt32
+win32: LIBS += -lcrypt32 -ladvapi32
 
 QT += network printsupport
 qtHaveModule(webenginewidgets) {
     QT += webenginewidgets
     DEFINES += FASHIONOVA_WEBENGINE
 }
-SOURCES += commandes/commande.cpp commandes/commandespage.cpp
-HEADERS += commandes/commande.h commandes/commandespage.h commandes/AnimatedBotButton.h
+SOURCES += commandes/commande.cpp commandes/commandespage.cpp commandes/arduinoserial.cpp
+HEADERS += commandes/commande.h commandes/commandespage.h commandes/arduinoserial.h commandes/AnimatedBotButton.h
 RESOURCES += commandes/commandes.qrc
 
 SOURCES += commandes/cartecommandes.cpp
@@ -62,6 +62,8 @@ HEADERS += employes/src/employe.h employes/src/employespage.h employes/src/login
            articles/article.h articles/articlespage.h articles/articleswidgets.h articles/modulepage.h
 FORMS += employes/src/logindialog.ui articles/articlespage.ui
 RESOURCES += employes/employes.qrc articles/articles.qrc
+SOURCES += employes/src/faceconnexion.cpp
+HEADERS += employes/src/faceconnexion.h employes/src/contratcdd.h
 
 # Gestion Machines : version locale metiers, CRUD, PDF et Oracle commun.
 QT += svg

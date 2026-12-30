@@ -1,5 +1,6 @@
 #include "../fashionovapdf.h"
 #include "maquettespage.h"
+#include "../articles/article.h"
 #include "ui_maquettespage.h"
 #include "icones.h"
 #include "statwidgets.h"
@@ -118,6 +119,12 @@ MaquettesPage::MaquettesPage(QWidget *parent) : QMainWindow(parent), ui(new Ui::
 
     configurerInterface();
     appliquerStyle();
+    m_articlesAssocies = new QLabel(ui->carteFormulaire);
+    m_articlesAssocies->setTextFormat(Qt::PlainText);
+    m_articlesAssocies->setWordWrap(true);
+    m_articlesAssocies->setContentsMargins(16, 4, 16, 12);
+    ui->layoutCarteFormulaire->addWidget(m_articlesAssocies);
+    connect(m_editId, &QLineEdit::textChanged, this, &MaquettesPage::actualiserArticlesAssocies);
 
     rafraichirListe();
     // À l'ouverture : formulaire vide (champs texte vides, listes sur « Aucun », ID vide)
@@ -134,6 +141,19 @@ MaquettesPage::MaquettesPage(QWidget *parent) : QMainWindow(parent), ui(new Ui::
 MaquettesPage::~MaquettesPage()
 {
     delete ui;
+}
+
+void MaquettesPage::actualiserArticlesAssocies()
+{
+    const QString id = m_editId->text().trimmed();
+    m_articlesAssocies->setVisible(!id.isEmpty());
+    if (id.isEmpty())
+        return;
+    QStringList noms;
+    for (const auto &article : Article::afficher(id))
+        noms.append(QStringLiteral("%1 (%2)").arg(article.getNom(), article.getId()));
+    m_articlesAssocies->setText(noms.isEmpty() ? tr("Aucun article associé")
+                                               : tr("Articles associés : %1").arg(noms.join(QStringLiteral(", "))));
 }
 
 // ============================================================================
@@ -243,12 +263,13 @@ void MaquettesPage::configurerInterface()
     QMenu *menuCompte = new QMenu(ui->btnCompte);
     menuCompte->addAction("Designer / Responsable Création")->setEnabled(false);
     menuCompte->addSeparator();
-    menuCompte->addAction("Quitter", this, &MaquettesPage::quitterDemandee);
+    menuCompte->addAction(tr("Déconnexion"), this, &MaquettesPage::quitterDemandee);
     ui->btnCompte->setMenu(menuCompte);
     ui->btnCompte->setStyleSheet("QToolButton::menu-indicator { image: none; }");
 
     // ---- En-têtes et disposition des cartes
-    ui->banniere->hide();
+    ui->banniere->setImage(QPixmap(QStringLiteral(":/maquettes/images/banniere.png")));
+    ui->banniere->show();
     ui->layoutMilieu->setStretch(0, 51);
     ui->layoutMilieu->setStretch(1, 49);
     ui->iconeFormulaire->setPixmap(Icones::pixmap("mannequin", NAVY, 26));

@@ -41,6 +41,7 @@ private:
     QString readText(const QString&);
     int parseCV(const QString&);
     QList<Employe> m_employees;
+    bool m_sessionAdmin = false;
     QString m_sortField = QStringLiteral("Nom");
     QTableWidget *m_table;
     QLineEdit *m_id,*m_nom,*m_prenom,*m_salary,*m_password,*m_search,*m_listSearch;

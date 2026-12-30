@@ -1,6 +1,8 @@
 #include "../fashionovapdf.h"
 #include "commandespage.h"
 #include "cartecommandes.h"
+#include "arduinoserial.h"
+#include "../articles/article.h"
 
 #ifdef FASHIONOVA_WEBENGINE
 #include <QWebEnginePage>
@@ -35,10 +37,19 @@
 #include <QSqlRecord>
 #include <QSqlError>
 #include <QtMath>
+#include <QHelpEvent>
+#include <QToolTip>
+#include <cmath>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QDesktopServices>
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 static const QString NAVY = "#082849";
 static const QString BLUE = "#1B5FA7";
@@ -597,12 +608,12 @@ CommandesPage::CommandesPage(QWidget *parent)
     btnWhatsAppFloating(nullptr),
     btnSmsFloating(nullptr),
     donutLabel(nullptr),
-    legendLayout(nullptr),
     donutAnim(nullptr),
     govBarChartLabel(nullptr),
     animCountLivree(0),
     animCountEnCours(0),
     animCountPrete(0),
+    animCountAnnulee(0),
     animTotalCmd(0),
     kpiTotalVal(nullptr),
     kpiEnAttenteVal(nullptr),
@@ -623,6 +634,15 @@ CommandesPage::CommandesPage(QWidget *parent)
     networkManager = new QNetworkAccessManager(this);
     connect(networkManager, &QNetworkAccessManager::finished, this, &CommandesPage::onAiResponseReceived);
     initAIAgent();
+
+    arduinoSerial = new ArduinoSerialWorker(this);
+    connect(arduinoSerial, &ArduinoSerialWorker::lineReceived,
+            this, &CommandesPage::traiterMessageArduino);
+    connect(arduinoSerial, &ArduinoSerialWorker::connectionChanged, this,
+            [this](bool connected, const QString &message) {
+        if (arduinoStatusLabel) arduinoStatusLabel->setText(message);
+        if (arduinoConnectButton) arduinoConnectButton->setText(connected ? tr("Déconnecter") : tr("Connecter"));
+    });
 
     donutAnim = new QVariantAnimation(this);
     donutAnim->setDuration(600);
@@ -928,6 +948,7 @@ QWidget *CommandesPage::creerNavigation(QWidget *parent)
             }
         )");
         b->setCheckable(true);
+        b->setProperty("indexModule", i);
         btnGroup->addButton(b, i);
         if (i == 0) b->setChecked(true);
         ol->addWidget(b);
@@ -964,6 +985,29 @@ QWidget* CommandesPage::makeHeader()
     searchEdit->setFixedHeight(28);
     searchEdit->setStyleSheet("QLineEdit { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:14px; padding:0 10px; font-size:11px; }");
     top->addWidget(searchEdit, 1);
+
+    arduinoPortCombo = new QComboBox;
+    arduinoPortCombo->setEditable(true);
+    arduinoPortCombo->setFixedHeight(28);
+    arduinoPortCombo->setMinimumWidth(82);
+    arduinoPortCombo->setToolTip(tr("Port COM de l’Arduino (9600 bauds)"));
+    arduinoPortCombo->lineEdit()->setPlaceholderText(QStringLiteral("COM3"));
+    top->addWidget(arduinoPortCombo);
+    auto *refreshPorts = new QPushButton(tr("↻"));
+    refreshPorts->setFixedSize(28, 28);
+    refreshPorts->setToolTip(tr("Actualiser les ports COM"));
+    top->addWidget(refreshPorts);
+    arduinoConnectButton = new QPushButton(tr("Connecter"));
+    arduinoConnectButton->setFixedHeight(28);
+    top->addWidget(arduinoConnectButton);
+    arduinoStatusLabel = new QLabel(tr("Arduino déconnecté"));
+    arduinoStatusLabel->setStyleSheet("color:#64748B; font-size:9px;");
+    arduinoStatusLabel->setMaximumWidth(125);
+    arduinoStatusLabel->setWordWrap(true);
+    top->addWidget(arduinoStatusLabel);
+    connect(refreshPorts, &QPushButton::clicked, this, &CommandesPage::actualiserPortsArduino);
+    connect(arduinoConnectButton, &QPushButton::clicked, this, &CommandesPage::basculerConnexionArduino);
+    actualiserPortsArduino();
 
     auto *bell = new QLabel("🔔");
     bell->setStyleSheet("font-size: 14px; color: #E11D48; margin: 0 4px;");
@@ -1178,25 +1222,20 @@ QWidget* CommandesPage::makeOrdersAndFormCombinedPanel()
     connect(formDateEdit, &QDateEdit::dateChanged, this, &CommandesPage::recalculerDelaiLivraisonEstime);
 
     formStatusCombo = new QComboBox;
-    formStatusCombo->addItems({"Prête en atelier", "En cours", "Livrée"});
+    formStatusCombo->addItems({"Prête en atelier", "En cours", "Livrée", "Annulée"});
     fieldsLayout->addLayout(makeField("Statut", formStatusCombo));
     connect(formStatusCombo, &QComboBox::currentTextChanged, this, &CommandesPage::recalculerDelaiLivraisonEstime);
 
     formArticleCombo = new QComboBox;
-    formArticleCombo->addItems({"Robe Élégance", "Veste Tailleur Luxe", "Lunettes Stylées", "Bijoux Dorés", "Chaussures de Soirée", "Sac Premium"});
+    formArticleCombo->setObjectName(QStringLiteral("catalogueArticlesCommandes"));
+    formArticleCombo->setPlaceholderText(tr("Choisir un article du catalogue"));
     fieldsLayout->addLayout(makeField("Article", formArticleCombo));
 
-    connect(formArticleCombo, &QComboBox::currentTextChanged, this, [this](const QString &art){
-        QString imgName = "prod_veste.png";
-        if (art.contains("Lunette", Qt::CaseInsensitive))    imgName = "prod_lunette.png";
-        else if (art.contains("Bijou", Qt::CaseInsensitive)) imgName = "prod_bijoux.png";
-        else if (art.contains("Chaus", Qt::CaseInsensitive)) imgName = "prod_chaussure.png";
-        else if (art.contains("Sac", Qt::CaseInsensitive))   imgName = "prod_sac.png";
-
-        QPixmap p(":/commandes/images/" + imgName);
-        if (!p.isNull() && formPreviewImage) {
-            formPreviewImage->setPixmap(p.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        }
+    connect(formArticleCombo, &QComboBox::currentIndexChanged, this, [this] {
+        if (!formPreviewImage)
+            return;
+        const QPixmap image(formArticleCombo->currentData(Qt::UserRole + 1).toString());
+        formPreviewImage->setPixmap(image.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     });
 
     formPaymentCombo = new QComboBox;
@@ -1451,9 +1490,10 @@ void CommandesPage::onClientCodeTextChanged(const QString &text)
         formClientCodeEdit->setStyleSheet("background-color: #FEF2F2; border: 1px solid #EF4444; border-radius: 5px;");
     } else {
         QSqlQuery client;
+        // QODBC/Oracle attend des paramètres positionnels (?) de façon fiable.
         client.prepare("SELECT TRIM(NOM_CLIENT || ' ' || PRENOM_CLIENT), TELEPHONE "
-                       "FROM CLIENTS WHERE ID_APP = :code");
-        client.bindValue(":code", upperText);
+                       "FROM CLIENTS WHERE UPPER(TRIM(ID_APP)) = ?");
+        client.addBindValue(upperText);
         if (!client.exec() || !client.next()) {
             clientCodeErrorLabel->setText(tr("Client introuvable. Créez sa fiche dans Clients."));
             clientCodeErrorLabel->show();
@@ -1576,7 +1616,7 @@ void CommandesPage::onBtnSmsClicked()
 // Proposer le prochain identifiant de commande.
 void CommandesPage::onBtnAutoGenerateIdClicked()
 {
-    QSqlQuery query("SELECT NVL(MAX(ID_COMMANDE), 0) + 1 FROM COMMANDES");
+    QSqlQuery query("SELECT NVL(MAX(TO_NUMBER(REGEXP_SUBSTR(TO_CHAR(ID_COMMANDE), '[0-9]+$'))), 0) + 1 FROM COMMANDES");
     if (query.next())
         formIdEdit->setText(CommandeAnwer::idAffiche(query.value(0).toString()));
     formClientCodeEdit->setFocus();
@@ -1649,7 +1689,11 @@ void CommandesPage::onResetOrderForm()
     if (comboWilaya && comboWilaya->count() > 0) comboWilaya->setCurrentIndex(0);
     formDateEdit->setDate(QDate::currentDate());
     formStatusCombo->setCurrentIndex(0);
-    if (formArticleCombo) formArticleCombo->setCurrentIndex(0);
+    if (formArticleCombo) {
+        articleHistorique.clear();
+        formArticleCombo->setPlaceholderText(tr("Choisir un article du catalogue"));
+        formArticleCombo->setCurrentIndex(-1);
+    }
     if (formPaymentCombo) formPaymentCombo->setCurrentIndex(0);
 
     if (idErrorLabel) idErrorLabel->hide();
@@ -1721,10 +1765,16 @@ void CommandesPage::onBtnAddClicked()
     QDate dateCmd = formDateEdit->date();
     QString status = formStatusCombo->currentText();
     QPair<double, double> geo = getCoordinatesFromAddress(wilaya, delegation, imada);
-    QString selectedArticle = formArticleCombo ? formArticleCombo->currentText() : "Robe Élégance";
+    const auto articleId = formArticleCombo->currentData().toString();
+    if (articleId.isEmpty()) {
+        QMessageBox::warning(this, tr("Article requis"), tr("Choisissez un article du catalogue."));
+        return;
+    }
+    const QString selectedArticle = formArticleCombo->currentText();
     QString selectedPayment = formPaymentCombo ? formPaymentCombo->currentText() : "Carte bancaire";
 
     CommandeAnwer cmd(id, client, name, dateCmd, status, montant, selectedArticle, "M", 1, selectedPayment, fullAddress, geo.first, geo.second, phone);
+    cmd.setArticleCatalogue(articleId);
 
     if (cmd.ajouter()) {
         emit commandesModifiees();
@@ -1787,10 +1837,12 @@ void CommandesPage::onBtnEditClicked()
     QDate dateCmd = formDateEdit->date();
     QString status = formStatusCombo->currentText();
     QPair<double, double> geo = getCoordinatesFromAddress(wilaya, delegation, imada);
-    QString selectedArticle = formArticleCombo ? formArticleCombo->currentText() : "Robe Élégance";
+    const QString selectedArticle = formArticleCombo->currentIndex() < 0
+        ? articleHistorique : formArticleCombo->currentText();
     QString selectedPayment = formPaymentCombo ? formPaymentCombo->currentText() : "Carte bancaire";
 
     CommandeAnwer cmd(id, client, name, dateCmd, status, montant, selectedArticle, "M", 1, selectedPayment, fullAddress, geo.first, geo.second, phone);
+    cmd.setArticleCatalogue(formArticleCombo->currentData().toString());
 
     if (cmd.modifier()) {
         emit commandesModifiees();
@@ -1899,13 +1951,13 @@ void CommandesPage::toggleSortOrders()
 
 void CommandesPage::afficherClients(const QString &codeClient)
 {
-    QSqlQuery articles("SELECT NOM_ARTICLE FROM ARTICLES ORDER BY NOM_ARTICLE");
-    while (articles.next()) {
-        const QString nom = articles.value(0).toString().trimmed();
-        if (!nom.isEmpty() && formArticleCombo->findText(nom) < 0)
-            formArticleCombo->addItem(nom);
+    const auto selection = formArticleCombo->currentData();
+    formArticleCombo->clear();
+    for (const auto &article : Article::afficher()) {
+        formArticleCombo->addItem(QIcon(article.getImg()), article.getNom(), article.getId());
+        formArticleCombo->setItemData(formArticleCombo->count() - 1, article.getImg(), Qt::UserRole + 1);
     }
-    articles.finish();
+    formArticleCombo->setCurrentIndex(formArticleCombo->findData(selection));
     definirChoixSuppression(false);
     actualiserTableau();
     searchListe->clear();
@@ -1949,6 +2001,201 @@ void CommandesPage::filtrerTableau()
     }
     boutonsPages.first()->setEnabled(pageCommandes > 1);
     boutonsPages.last()->setEnabled(pageCommandes < maxPage);
+}
+
+void CommandesPage::actualiserPortsArduino()
+{
+    if (!arduinoPortCombo) return;
+    const QString selection = arduinoPortCombo->currentText();
+    arduinoPortCombo->clear();
+#ifdef Q_OS_WIN
+    QStringList available;
+    HKEY serialCommKey = nullptr;
+    if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DEVICEMAP\\SERIALCOMM", 0,
+                      KEY_QUERY_VALUE, &serialCommKey) == ERROR_SUCCESS) {
+        for (DWORD index = 0;; ++index) {
+            wchar_t valueName[256]{};
+            wchar_t valueData[256]{};
+            DWORD nameLength = 256;
+            DWORD dataLength = sizeof(valueData);
+            DWORD type = 0;
+            const LONG result = RegEnumValueW(serialCommKey, index, valueName, &nameLength,
+                                              nullptr, &type,
+                                              reinterpret_cast<LPBYTE>(valueData), &dataLength);
+            if (result == ERROR_NO_MORE_ITEMS) break;
+            if (result != ERROR_SUCCESS || (type != REG_SZ && type != REG_EXPAND_SZ)) continue;
+            const QString value = QString::fromWCharArray(valueData).trimmed();
+            if (value.startsWith(QStringLiteral("COM"), Qt::CaseInsensitive))
+                available.append(value);
+        }
+        RegCloseKey(serialCommKey);
+    }
+    available.removeDuplicates();
+    available.sort(Qt::CaseInsensitive);
+    arduinoPortCombo->addItems(available);
+    const bool isComName = QRegularExpression(QStringLiteral("^COM[0-9]+$"),
+                                               QRegularExpression::CaseInsensitiveOption)
+                               .match(selection.trimmed()).hasMatch();
+    if (isComName && arduinoPortCombo->findText(selection, Qt::MatchFixedString) < 0)
+        arduinoPortCombo->addItem(selection.trimmed());
+    if (!selection.isEmpty() && isComName)
+        arduinoPortCombo->setCurrentText(selection.trimmed());
+    else if (available.isEmpty())
+        arduinoPortCombo->setCurrentText(QString());
+    if (available.isEmpty() && !isComName)
+        arduinoPortCombo->lineEdit()->setPlaceholderText(tr("Aucun port — saisir COMx"));
+#else
+    arduinoPortCombo->addItem(tr("Windows requis"));
+#endif
+}
+
+void CommandesPage::basculerConnexionArduino()
+{
+    if (!arduinoSerial) return;
+    if (arduinoSerial->isRunning()) {
+        arduinoSerial->stopPort();
+        arduinoConnectButton->setText(tr("Connecter"));
+        arduinoStatusLabel->setText(tr("Arduino déconnecté"));
+        return;
+    }
+    const QString port = arduinoPortCombo ? arduinoPortCombo->currentText().trimmed() : QString();
+    if (!QRegularExpression(QStringLiteral("^COM[0-9]+$"),
+                            QRegularExpression::CaseInsensitiveOption).match(port).hasMatch()) {
+        arduinoStatusLabel->setText(tr("Aucun port COM disponible"));
+        return;
+    }
+    arduinoStatusLabel->setText(tr("Connexion…"));
+    arduinoConnectButton->setText(tr("Déconnecter"));
+    arduinoSerial->startPort(port);
+}
+
+void CommandesPage::traiterMessageArduino(const QString &message)
+{
+    const QStringList parts = message.split(QLatin1Char('|'));
+    if (parts.size() < 2 || !arduinoSerial) return;
+
+    const QString action = parts.at(0).trimmed().toUpper();
+    QString id = parts.last().trimmed();
+
+    // Reflect keypad digits in the visible search field as they are entered.
+    if (action == QStringLiteral("ID") && parts.size() == 2) {
+        if (id.isEmpty()) {
+            if (searchEdit) searchEdit->clear();
+            if (arduinoStatusLabel) arduinoStatusLabel->setText(tr("Saisie effacée"));
+            return;
+        }
+        const QString idAffiche = CommandeAnwer::idAffiche(id);
+        if (searchEdit) searchEdit->setText(idAffiche);
+        if (arduinoStatusLabel)
+            arduinoStatusLabel->setText(tr("ID saisi : %1").arg(idAffiche));
+        return;
+    }
+
+    QString nouveauStatut;
+    const bool suppressionDemandee = action == QStringLiteral("DELETE");
+    if (action == QStringLiteral("SET") && parts.size() == 3) {
+        const QString etat = parts.at(1).trimmed().toUpper();
+        if (etat == QStringLiteral("READY")) nouveauStatut = QStringLiteral("Prête en atelier");
+        else if (etat == QStringLiteral("PROGRESS")) nouveauStatut = QStringLiteral("En cours");
+        else if (etat == QStringLiteral("CANCEL")) nouveauStatut = QStringLiteral("Annulée");
+        else return;
+    } else if (action != QStringLiteral("LOOKUP") && !suppressionDemandee) {
+        return;
+    }
+
+    const QString idAffiche = CommandeAnwer::idAffiche(id);
+    if (searchEdit) searchEdit->setText(idAffiche);
+
+    QString idNormalise = id.trimmed().toUpper();
+    if (idNormalise.startsWith(QStringLiteral("CMD-")))
+        idNormalise.remove(0, 4);
+    QString idCanonique = idNormalise;
+    QString idAvecZeros = idNormalise;
+    bool idNumerique = false;
+    const qlonglong numeroId = idNormalise.toLongLong(&idNumerique);
+    if (idNumerique) {
+        idCanonique = QString::number(numeroId);
+        idAvecZeros = QStringLiteral("%1").arg(numeroId, 3, 10, QLatin1Char('0'));
+    }
+
+    QSqlQuery query;
+    query.prepare(QStringLiteral(
+        "SELECT ID_COMMANDE, STATUT FROM COMMANDES "
+        "WHERE REGEXP_REPLACE(UPPER(TRIM(TO_CHAR(ID_COMMANDE))), '^CMD-', '') IN (?, ?, ?)"));
+    query.addBindValue(idNormalise);
+    query.addBindValue(idCanonique);
+    query.addBindValue(idAvecZeros);
+    if (!query.exec()) {
+        if (arduinoStatusLabel)
+            arduinoStatusLabel->setText(tr("Erreur Oracle pour %1").arg(idAffiche));
+        arduinoSerial->sendLine(QStringLiteral("LED_OFF"));
+        arduinoSerial->sendLine(QStringLiteral("RESULT|ERROR|Erreur de base de données"));
+        return;
+    }
+    if (!query.next()) {
+        if (arduinoStatusLabel)
+            arduinoStatusLabel->setText(tr("Commande %1 introuvable").arg(idAffiche));
+        arduinoSerial->sendLine(QStringLiteral("LED_OFF"));
+        arduinoSerial->sendLine(QStringLiteral("RESULT|ERROR|Commande introuvable"));
+        return;
+    }
+
+    const QVariant idEnBase = query.value(0);
+    QString statutActuel = query.value(1).toString().trimmed();
+    query.finish();
+
+    if (suppressionDemandee) {
+        if (!statutActuel.contains(QStringLiteral("annul"), Qt::CaseInsensitive)) {
+            if (arduinoStatusLabel)
+                arduinoStatusLabel->setText(tr("Suppression refusée : %1 n’est pas annulée").arg(idAffiche));
+            arduinoSerial->sendLine(QStringLiteral("RESULT|ERROR|Suppression réservée aux commandes annulées"));
+            return;
+        }
+        QSqlQuery deleteQuery;
+        deleteQuery.prepare(QStringLiteral("DELETE FROM COMMANDES WHERE ID_COMMANDE = ?"));
+        deleteQuery.addBindValue(idEnBase);
+        if (!deleteQuery.exec() || deleteQuery.numRowsAffected() <= 0) {
+            if (arduinoStatusLabel)
+                arduinoStatusLabel->setText(tr("Suppression impossible : %1").arg(idAffiche));
+            arduinoSerial->sendLine(QStringLiteral("RESULT|ERROR|Suppression impossible"));
+            return;
+        }
+        actualiserTableau();
+        emit commandesModifiees();
+        if (arduinoStatusLabel)
+            arduinoStatusLabel->setText(tr("%1 supprimée").arg(idAffiche));
+        arduinoSerial->sendLine(QStringLiteral("LED_OFF"));
+        arduinoSerial->sendLine(QStringLiteral("RESULT|OK|SUPPRIMEE"));
+        return;
+    }
+
+    if (!nouveauStatut.isEmpty() && statutActuel != nouveauStatut) {
+        QSqlQuery update;
+        update.prepare(QStringLiteral("UPDATE COMMANDES SET STATUT = ? WHERE ID_COMMANDE = ?"));
+        update.addBindValue(nouveauStatut);
+        update.addBindValue(idEnBase);
+        if (!update.exec() || update.numRowsAffected() <= 0) {
+            if (arduinoStatusLabel)
+                arduinoStatusLabel->setText(tr("Échec de mise à jour : %1").arg(idAffiche));
+            arduinoSerial->sendLine(QStringLiteral("RESULT|ERROR|Mise à jour impossible"));
+            return;
+        }
+        statutActuel = nouveauStatut;
+        actualiserTableau();
+        emit commandesModifiees();
+    }
+
+    arduinoSerial->sendLine(QStringLiteral("LED_OFF"));
+    if (statutActuel.contains(QStringLiteral("cours"), Qt::CaseInsensitive))
+        arduinoSerial->sendLine(QStringLiteral("LED_GREEN"));
+    else if (statutActuel.contains(QStringLiteral("annul"), Qt::CaseInsensitive))
+        arduinoSerial->sendLine(QStringLiteral("LED_RED"));
+    else if (statutActuel.contains(QStringLiteral("Prête"), Qt::CaseInsensitive))
+        arduinoSerial->sendLine(QStringLiteral("PLAY"));
+
+    if (arduinoStatusLabel)
+        arduinoStatusLabel->setText(tr("%1 · %2").arg(idAffiche, statutActuel));
+    arduinoSerial->sendLine(QStringLiteral("RESULT|OK|%1").arg(statutActuel));
 }
 
 void CommandesPage::actualiserTableau()
@@ -2012,6 +2259,7 @@ void CommandesPage::recalculerStatistiquesEtDonut()
     animCountLivree = 0;
     animCountEnCours = 0;
     animCountPrete = 0;
+    animCountAnnulee = 0;
     double sommeMontants = 0.0;
 
     QMap<QString, int> gouvernoratCounts;
@@ -2024,8 +2272,9 @@ void CommandesPage::recalculerStatistiquesEtDonut()
             if (lbl) status = lbl->text();
         }
 
-        if (status.contains("Livr")) animCountLivree++;
-        else if (status.contains("cours")) animCountEnCours++;
+        if (status.contains("Annul", Qt::CaseInsensitive)) animCountAnnulee++;
+        else if (status.contains("Livr", Qt::CaseInsensitive)) animCountLivree++;
+        else if (status.contains("cours", Qt::CaseInsensitive)) animCountEnCours++;
         else animCountPrete++;
 
         if (ordersTable->item(r, 8)) {
@@ -2050,38 +2299,16 @@ void CommandesPage::recalculerStatistiquesEtDonut()
     if (kpiAtelierVal) kpiAtelierVal->setText(QString::number(animCountPrete));
     if (kpiMontantTotalVal) kpiMontantTotalVal->setText(QString("%1 DT").arg(QString::number(sommeMontants, 'f', 0)));
 
-    if (legendLayout) {
-        QLayoutItem *child;
-        while ((child = legendLayout->takeAt(0)) != nullptr) {
-            delete child->widget();
-            delete child;
-        }
-
-        double pctLiv = animTotalCmd > 0 ? (animCountLivree * 100.0 / animTotalCmd) : 0;
-        double pctEnc = animTotalCmd > 0 ? (animCountEnCours * 100.0 / animTotalCmd) : 0;
-        double pctPre = animTotalCmd > 0 ? (animCountPrete * 100.0 / animTotalCmd) : 0;
-
-        auto addLeg = [&](const QString &col, const QString &text, double val){
-            auto *lh = new QHBoxLayout;
-            auto *dot = new QLabel("●");
-            dot->setStyleSheet(QString("color:%1; font-size:12px;").arg(col));
-            auto *lt = new QLabel(text);
-            lt->setStyleSheet("font-size:11px; color:#475569;");
-            auto *lv = new QLabel(QString("<b>%1%</b>").arg(QString::number(val, 'f', 0)));
-            lv->setStyleSheet("font-size:11px; color:#0F172A;");
-            lh->addWidget(dot);
-            lh->addWidget(lt, 1);
-            lh->addWidget(lv);
-            legendLayout->addLayout(lh);
-        };
-
-        addLeg("#10B981", "Livrées", pctLiv);
-        addLeg("#F59E0B", "En cours", pctEnc);
-        addLeg("#2563EB", "Prêtes", pctPre);
+    const int quantites[] = {animCountLivree, animCountEnCours, animCountPrete, animCountAnnulee};
+    for (int i = 0; i < 4; ++i) {
+        const double pct = animTotalCmd > 0 ? 100.0 * quantites[i] / animTotalCmd : 0;
+        if (auto *valeur = pourcentagesDonut[i])
+            valeur->setText(QStringLiteral("<b>%1 %</b>").arg(pct, 0, 'f', 0));
     }
 
     if (donutAnim) {
         donutAnim->stop();
+        dessinerDonut(0.0);
         donutAnim->start();
     } else {
         dessinerDonut(1.0);
@@ -2114,6 +2341,34 @@ void CommandesPage::onDonutAnimationStep(const QVariant &val)
     dessinerDonut(val.toDouble());
 }
 
+bool CommandesPage::eventFilter(QObject *objet, QEvent *evenement)
+{
+    if (objet != donutLabel || evenement->type() != QEvent::ToolTip)
+        return QMainWindow::eventFilter(objet, evenement);
+
+    const auto *aide = static_cast<QHelpEvent *>(evenement);
+    const QPointF direction = QPointF(aide->pos()) - QPointF(65, 65);
+    const double rayon = std::hypot(direction.x(), direction.y());
+    if (animTotalCmd > 0 && rayon >= 46 && rayon <= 63) {
+        const double angle = std::fmod(qRadiansToDegrees(std::atan2(-direction.y(), direction.x())) + 270.0, 360.0);
+        const int quantites[] = {animCountLivree, animCountEnCours, animCountPrete, animCountAnnulee};
+        const QString statuts[] = {tr("Livrées"), tr("En cours"), tr("Prêtes"), tr("Annulées")};
+        double fin = 0.0;
+        const double progression = donutAnim ? donutAnim->currentValue().toDouble() : 1.0;
+        for (int i = 0; i < 4; ++i) {
+            const double part = double(quantites[i]) / animTotalCmd;
+            fin += 360.0 * progression * part;
+            if (angle < fin) {
+                QToolTip::showText(aide->globalPos(), tr("%1 · %2 commande(s) · %3 %")
+                    .arg(statuts[i]).arg(quantites[i]).arg(100.0 * part, 0, 'f', 0), donutLabel);
+                return true;
+            }
+        }
+    }
+    QToolTip::hideText();
+    return true;
+}
+
 // Donut 3D avec biseau volumétrique, ombre portée et relief
 void CommandesPage::dessinerDonut(double progress)
 {
@@ -2141,6 +2396,7 @@ void CommandesPage::dessinerDonut(double progress)
         double spanLivree  = (animCountLivree * 360.0 / animTotalCmd) * progress;
         double spanEnCours = (animCountEnCours * 360.0 / animTotalCmd) * progress;
         double spanPrete   = (animCountPrete * 360.0 / animTotalCmd) * progress;
+        double spanAnnulee = (animCountAnnulee * 360.0 / animTotalCmd) * progress;
 
         double currentAngle = 90.0;
 
@@ -2176,6 +2432,10 @@ void CommandesPage::dessinerDonut(double progress)
 
         if (spanPrete > 0) {
             draw3DSegment(currentAngle, spanPrete, QColor(0x25, 0x63, 0xEB));
+            currentAngle += spanPrete;
+        }
+        if (spanAnnulee > 0) {
+            draw3DSegment(currentAngle, spanAnnulee, QColor(0xDC, 0x26, 0x26));
         }
     }
 
@@ -2208,9 +2468,12 @@ void CommandesPage::setupOrders()
                 "       TO_CHAR(c.DATE_COMMANDE, 'DD/MM/YYYY') AS DATE_COMMANDE, "
                 "       NVL(c.STATUT, 'En cours') AS STATUT, "
                 "       NVL(c.MONTANT_TOTAL, 0) AS MONTANT_TOTAL, "
-                 "       c.ARTICLE, c.MODE_PAIEMENT, c.LATITUDE, c.LONGITUDE "
+                "       COALESCE(a.NOM_ARTICLE, c.ARTICLE), c.MODE_PAIEMENT, c.LATITUDE, c.LONGITUDE, a.ID_ARTICLE "
                 "FROM COMMANDES c "
                 "LEFT JOIN CLIENTS cl ON c.ID_CLIENT = cl.ID_CLIENT "
+                "LEFT JOIN (SELECT ID_COMMANDE, MIN(ID_ARTICLE) AS ID_ARTICLE FROM CONTENIR "
+                "           GROUP BY ID_COMMANDE HAVING COUNT(*) = 1) l ON l.ID_COMMANDE = c.ID_COMMANDE "
+                "LEFT JOIN ARTICLES a ON a.ID_ARTICLE = l.ID_ARTICLE "
                 "ORDER BY c.ID_COMMANDE ASC");
 
     ordersTable->setRowCount(0);
@@ -2242,6 +2505,7 @@ void CommandesPage::setupOrders()
         idItem->setData(Qt::UserRole + 1, q.value(9));
         idItem->setData(Qt::UserRole + 2, q.value(10));
         idItem->setData(Qt::UserRole + 3, q.value(11));
+        idItem->setData(Qt::UserRole + 4, q.value(12).toString());
 
         QString imgName = "prod_veste.png";
         if (article.contains("Bijou", Qt::CaseInsensitive))        imgName = "prod_bijoux.png";
@@ -2250,7 +2514,10 @@ void CommandesPage::setupOrders()
         else if (article.contains("Sac", Qt::CaseInsensitive))      imgName = "prod_sac.png";
         else if (article.contains("Veste", Qt::CaseInsensitive))   imgName = "prod_veste.png";
 
-        QPixmap pm(":/commandes/images/" + imgName);
+        const int articleIndex = formArticleCombo->findData(idItem->data(Qt::UserRole + 4));
+        const QPixmap pm(articleIndex >= 0
+            ? formArticleCombo->itemData(articleIndex, Qt::UserRole + 1).toString()
+            : ":/commandes/images/" + imgName);
         if (!pm.isNull()) idItem->setIcon(QIcon(pm.scaled(22, 22, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
 
         QFont fId("Segoe UI");
@@ -2272,7 +2539,9 @@ void CommandesPage::setupOrders()
         auto *badge = new QLabel(status);
         badge->setAlignment(Qt::AlignCenter);
 
-        if (status == "Livrée") {
+        if (status == "Annulée") {
+            badge->setStyleSheet("background:#FEF2F2; color:#DC2626; border-radius:6px; padding:1px 6px; font-weight:bold; font-size:8.5px;");
+        } else if (status == "Livrée") {
             badge->setStyleSheet("background:#ECFDF5; color:#059669; border-radius:6px; padding:1px 6px; font-weight:bold; font-size:8.5px;");
         } else if (status == "En cours") {
             badge->setStyleSheet("background:#FFFBEB; color:#D97706; border-radius:6px; padding:1px 6px; font-weight:bold; font-size:8.5px;");
@@ -2720,11 +2989,26 @@ QWidget* CommandesPage::makeBottomPanel()
 
     auto *donutContent = new QHBoxLayout;
     donutLabel = new QLabel;
+    donutLabel->setObjectName(QStringLiteral("donutCommandes"));
+    donutLabel->setAccessibleName(tr("Répartition des commandes par statut"));
+    donutLabel->installEventFilter(this);
     donutLabel->setFixedSize(130, 130);
     donutContent->addWidget(donutLabel);
 
-    legendLayout = new QVBoxLayout;
+    auto *legendLayout = new QVBoxLayout;
     legendLayout->setSpacing(4);
+    const QString couleurs[] = {"#10B981", "#F59E0B", "#2563EB", "#DC2626"};
+    const QString statuts[] = {tr("Livrées"), tr("En cours"), tr("Prêtes"), tr("Annulées")};
+    for (int i = 0; i < 4; ++i) {
+        auto *ligne = new QHBoxLayout;
+        auto *point = new QLabel(QStringLiteral("●"));
+        point->setStyleSheet(QString("color:%1; font-size:12px;").arg(couleurs[i]));
+        ligne->addWidget(point);
+        ligne->addWidget(new QLabel(statuts[i]), 1);
+        pourcentagesDonut[i] = new QLabel(QStringLiteral("0 %"));
+        ligne->addWidget(pourcentagesDonut[i]);
+        legendLayout->addLayout(ligne);
+    }
     donutContent->addLayout(legendLayout, 1);
     dv->addLayout(donutContent);
 
@@ -3041,14 +3325,15 @@ QString CommandesPage::processChatbotQuery(const QString &query)
                 if (badgeWidget) {
                     auto *badge = badgeWidget->findChild<QLabel*>();
                     if (badge) {
-                        if (newStatus.contains("livr")) newStatus = "Livrée";
+                        if (newStatus.contains("annul", Qt::CaseInsensitive)) newStatus = "Annulée";
+                        else if (newStatus.contains("livr", Qt::CaseInsensitive)) newStatus = "Livrée";
                         else if (newStatus.contains("cours")) newStatus = "En cours";
                         else newStatus = "Prête en atelier";
 
                         QSqlQuery qUpdate;
-                        qUpdate.prepare("UPDATE COMMANDES SET STATUT = :st WHERE ID_COMMANDE = :id");
-                        qUpdate.bindValue(":st", newStatus);
-                        qUpdate.bindValue(":id", CommandeAnwer::idOracle(targetId));
+                        qUpdate.prepare("UPDATE COMMANDES SET STATUT = ? WHERE ID_COMMANDE = ?");
+                        qUpdate.addBindValue(newStatus);
+                        qUpdate.addBindValue(CommandeAnwer::idPourTable(targetId, QStringLiteral("COMMANDES")));
                         if (!qUpdate.exec() || qUpdate.numRowsAffected() <= 0)
                             return tr("La modification du statut a échoué.");
                         emit commandesModifiees();
@@ -3188,7 +3473,13 @@ void CommandesPage::updateDetails(int row)
     const QString paymentMode = commande->data(Qt::UserRole + 1).toString();
     currentSelectedPhone = phone;
 
-    if (formArticleCombo) formArticleCombo->setCurrentText(articleName);
+    if (formArticleCombo) {
+        const int index = formArticleCombo->findData(commande->data(Qt::UserRole + 4));
+        articleHistorique = index < 0 ? articleName : QString();
+        formArticleCombo->setPlaceholderText(articleHistorique.isEmpty()
+            ? tr("Choisir un article du catalogue") : tr("Ancien article : %1").arg(articleHistorique));
+        formArticleCombo->setCurrentIndex(index);
+    }
     if (formPaymentCombo) formPaymentCombo->setCurrentText(paymentMode);
 
     QString imgName = "prod_veste.png";
@@ -3198,16 +3489,17 @@ void CommandesPage::updateDetails(int row)
     else if (articleName.contains("Sac", Qt::CaseInsensitive))      imgName = "prod_sac.png";
     else if (articleName.contains("Veste", Qt::CaseInsensitive))   imgName = "prod_veste.png";
 
-    QPixmap p(":/commandes/images/" + imgName);
-    if (!p.isNull()) {
-        detailProductImage->setPixmap(p.scaled(55, 55, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        if (formPreviewImage) formPreviewImage->setPixmap(p.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-    }
+    const QPixmap p(commande->data(Qt::UserRole + 4).toString().isEmpty()
+        ? ":/commandes/images/" + imgName
+        : formArticleCombo->currentData(Qt::UserRole + 1).toString());
+    detailProductImage->setPixmap(p.scaled(55, 55, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    if (formPreviewImage)
+        formPreviewImage->setPixmap(p.scaled(80, 95, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
     if (detailProdInfo) {
         detailProdInfo->setText(QString("<b style='font-size:12px; color:#0F172A;'>%1</b><br>"
                                         "<span style='color:#64748B; font-size:10.5px; line-height:16px;'>Taille : Standard &nbsp;|&nbsp; Quantité : 1</span>")
-                                    .arg(articleName));
+                                    .arg(articleName.toHtmlEscaped()));
     }
 
     detailClient->setText(QString("👤  Client : <b>%1</b> <span style='color:#64748B;'>(%2)</span>").arg(name, client));
@@ -3259,13 +3551,24 @@ void CommandesPage::centerMap()
 
 void CommandesPage::showSelectedRoute()
 {
+    if (selectedClientLat.isEmpty() || selectedClientLon.isEmpty()) {
+        QMessageBox::information(this, tr("Itinéraire"), tr("Sélectionnez d’abord une commande."));
+        return;
+    }
 #ifdef FASHIONOVA_WEBENGINE
     sendMapCommand(QString("showRoute(%1,%2);").arg(selectedClientLat, selectedClientLon));
+    QWidget *carte = mapView;
 #else
-    if (!selectedClientLat.isEmpty() && !selectedClientLon.isEmpty())
-        QDesktopServices::openUrl(QUrl(QString("https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=36.8333,10.2333;%1,%2")
-                                      .arg(selectedClientLat, selectedClientLon)));
+    if (carteIntegree)
+        carteIntegree->afficherItineraire(selectedClientLat.toDouble(), selectedClientLon.toDouble());
+    QWidget *carte = carteIntegree;
 #endif
+    for (auto *parent = carte ? carte->parentWidget() : nullptr; parent; parent = parent->parentWidget()) {
+        if (auto *defilement = qobject_cast<QScrollArea *>(parent)) {
+            defilement->ensureWidgetVisible(carte, 0, 12);
+            break;
+        }
+    }
 }
 
 void CommandesPage::initAIAgent()

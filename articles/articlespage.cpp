@@ -1,5 +1,6 @@
 #include "../fashionovapdf.h"
 #include "articlespage.h"
+#include "../maquettes/maquette.h"
 #include "ui_articlespage.h"
 #include "articleswidgets.h"
 #include "modulepage.h"
@@ -157,6 +158,10 @@ ArticlesPage::ArticlesPage(QWidget *parent):QMainWindow(parent),ui(new Ui::Artic
     ui->chLine->setMode(ChartWidget::Line);
     ui->chBars->setMode(ChartWidget::Bars);
 
+    maquettes = new QComboBox(this);
+    ui->cCat->addItem(tr("Vêtements"));
+    maquettes->setPlaceholderText(tr("Choisir la maquette associée"));
+    ui->formLayout->insertRow(2, tr("Maquette"), maquettes);
     ui->dDate->setDate(QDate::currentDate());
     ui->cSort->setCurrentIndex(6);   // par défaut : articles classés selon la demande
     ui->tb->horizontalHeader()->setSectionResizeMode(2,QHeaderView::Stretch);
@@ -200,6 +205,11 @@ void ArticlesPage::stockAssistant(){showStockAssistant(this,A);}
 
 // Recharge la liste depuis la base Oracle (CRUD : Afficher) puis réaffiche le tableau
 void ArticlesPage::loadData(){
+    const auto selection = maquettes->currentData();
+    maquettes->clear();
+    for (const auto &maquette : Maquette::afficher())
+        maquettes->addItem(QStringLiteral("%1 · %2").arg(maquette.getNom(), maquette.getId()), maquette.getId());
+    maquettes->setCurrentIndex(maquettes->findData(selection));
     A=Article::afficher();
     refresh();
 }
@@ -240,6 +250,11 @@ void ArticlesPage::stats(){
 bool ArticlesPage::readForm(Article&a){
     a={ui->eId->text().trimmed(),ui->eNom->text().trimmed(),ui->cCat->currentText(),ui->sPrix->value(),ui->sQte->value(),ui->dDate->date(),ui->cSt->currentText(),ui->eDesc->toPlainText(),ui->sDem->value(),img};
     if(a.getId().isEmpty()||a.getNom().isEmpty()){QMessageBox::warning(this,"Champs requis","Renseignez l'ID et le nom de l'article.");return false;}
+    if (maquettes->currentIndex() < 0) {
+        QMessageBox::warning(this, tr("Maquette requise"), tr("Choisissez la maquette de cet article."));
+        return false;
+    }
+    a.setMaquetteId(maquettes->currentData().toString());
     static const QRegularExpression idNumerique(QStringLiteral("^[0-9]+$"));
     if(!idNumerique.match(a.getId()).hasMatch()){QMessageBox::warning(this,"ID invalide","L'ID de l'article doit être numérique pour respecter la clé étrangère CONTENIR.ID_ARTICLE.");return false;}
     if(a.getPrix()<=0){QMessageBox::warning(this,"Prix invalide","Le prix de l'article doit être supérieur à zéro.");return false;}
@@ -248,6 +263,7 @@ bool ArticlesPage::readForm(Article&a){
     return true;
 }
 void ArticlesPage::fill(const Article&a){
+    maquettes->setCurrentIndex(maquettes->findData(a.getMaquetteId()));
     ui->eId->setText(a.getId());ui->eNom->setText(a.getNom());ui->cCat->setCurrentText(a.getCat());ui->sPrix->setValue(a.getPrix());ui->sQte->setValue(a.getQte());
     ui->dDate->setDate(a.getDate());ui->cSt->setCurrentText(a.getSt());ui->eDesc->setPlainText(a.getDesc());ui->sDem->setValue(a.getDem());setImg(a.getImg());
 }
@@ -288,6 +304,7 @@ void ArticlesPage::onDel(){
     cur=-1;loadData();statusBar()->showMessage("Article supprimé",3000);
 }
 void ArticlesPage::reset(){
+    maquettes->setCurrentIndex(-1);
     ui->eId->clear();ui->eNom->clear();ui->cCat->setCurrentIndex(0);ui->sPrix->setValue(0);ui->sQte->setValue(0);ui->dDate->setDate(QDate::currentDate());
     ui->cSt->setCurrentIndex(0);ui->eDesc->clear();ui->sDem->setValue(0);setImg(QString());cur=-1;ui->tb->clearSelection();
 }

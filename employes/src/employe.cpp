@@ -22,7 +22,18 @@ QString diagnostic(const QSqlError &error)
 
 QString Employe::code() const
 {
-    return QStringLiteral("EMP%1").arg(id, 3, 10, QChar('0'));
+    return QString::number(id);
+}
+
+bool Employe::estAdministrateur(const QString &poste)
+{
+    const auto role = poste.simplified().toCaseFolded();
+    return role == QStringLiteral("designer")
+        || role == QStringLiteral("responsable commande")
+        || role == QStringLiteral("responsable commandes")
+        || role == QStringLiteral("responsable de commandes")
+        || role == QStringLiteral("responsable des commandes")
+        || role == QStringLiteral("administrateur");
 }
 
 bool Employe::preparerSchemaPresence(QString *erreur)
@@ -182,7 +193,7 @@ bool Employe::authentifier(const QString &identifiant,
     const qlonglong id = numero.toLongLong(&idValide);
     if (!idValide || id <= 0 || motDePasse.isEmpty()) {
         if (erreur)
-            *erreur = QStringLiteral("Saisissez un ID (ex. EMP001) et un mot de passe.");
+            *erreur = QStringLiteral("Saisissez un ID (ex. 1) et un mot de passe.");
         return false;
     }
 
@@ -325,6 +336,16 @@ bool Employe::changerPresence(qlonglong id, bool present, QString *erreur)
         return false;
     }
     return true;
+}
+
+QString Employe::naissancePourContrat() const
+{
+    QSqlQuery query(QSqlDatabase::database());
+    if (!query.exec(QStringLiteral("SELECT TO_CHAR(DATE_NAISSANCE, 'DD/MM/YYYY') "
+                                   "FROM EMPLOYES WHERE ID_EMPLOYE=%1").arg(id))
+        || !query.next())
+        return {};
+    return query.value(0).toString();
 }
 
 QList<Employe> Employe::afficher(QString *erreur)

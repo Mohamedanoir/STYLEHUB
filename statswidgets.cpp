@@ -14,11 +14,11 @@ namespace {
 
 const QColor kNavy("#0B2A4A");
 const QColor kText("#1F3A57");
-const QColor kBorder("#E3E8EE");
-const QColor kTrack("#EDF1F5");
-const QColor kStandard("#1B5E8C");
-const QColor kVip("#E0BC8A");
-const QColor kPremium("#6DB6EE");
+const QColor kBorder("#E6D8C4");
+const QColor kTrack("#F2EAE0");
+const QColor kStandard("#0B2A4A");
+const QColor kVip("#C89642");
+const QColor kPremium("#628DAA");
 
 // pas « rond » (1, 2, 5 × 10^k) supérieur ou égal à v
 double niceStep(double v)
@@ -55,18 +55,28 @@ QRectF StatCard::paintFrame(QPainter &p) const
 
     const QRectF card = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
     p.setPen(QPen(kBorder, 1));
-    p.setBrush(Qt::white);
-    p.drawRoundedRect(card, 10 * scale(), 10 * scale());
+    QLinearGradient fond(card.topLeft(), card.bottomLeft());
+    fond.setColorAt(0, QColor("#FBF6EE"));
+    fond.setColorAt(0.36, QColor("#FFFCF8"));
+    fond.setColorAt(1, Qt::white);
+    p.setBrush(fond);
+    p.drawRoundedRect(card, 14 * scale(), 14 * scale());
 
     const double m = 14 * scale();
     p.setPen(kNavy);
-    p.setFont(font(13, true));
-    const QRectF titleRect(card.left() + m, card.top() + 8 * scale(),
-                           card.width() - 2 * m, 22 * scale());
-    p.drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter, m_title);
+    p.setFont(font(15, true));
+    const QRectF titleRect(card.left() + m, card.top() + 11 * scale(),
+                           card.width() - 2 * m, 24 * scale());
+    p.drawText(titleRect, Qt::AlignLeft | Qt::AlignVCenter,
+               QFontMetricsF(p.font()).elidedText(m_title, Qt::ElideRight, titleRect.width()));
+    const double separateur = titleRect.bottom() + 5 * scale();
+    p.setPen(QPen(kBorder, 1));
+    p.drawLine(QPointF(titleRect.left(), separateur), QPointF(titleRect.right(), separateur));
+    p.setPen(QPen(kVip, 2 * scale(), Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(QPointF(titleRect.left(), separateur), QPointF(titleRect.left() + 28 * scale(), separateur));
 
-    return QRectF(card.left() + m, titleRect.bottom() + 4 * scale(),
-                  card.width() - 2 * m, card.bottom() - titleRect.bottom() - 4 * scale() - m * 0.6);
+    return QRectF(card.left() + m, separateur + 9 * scale(),
+                  card.width() - 2 * m, card.bottom() - separateur - 9 * scale() - m);
 }
 
 // ============================================================ DonutCard
@@ -200,7 +210,10 @@ void EvolutionCard::paintEvent(QPaintEvent *)
     QPolygonF area = pts;
     area << QPointF(pts.last().x(), plot.bottom()) << QPointF(pts.first().x(), plot.bottom());
     p.setPen(Qt::NoPen);
-    p.setBrush(QColor("#DCE9F5"));
+    QLinearGradient remplissage(plot.topLeft(), plot.bottomLeft());
+    remplissage.setColorAt(0, QColor("#C3D5E1"));
+    remplissage.setColorAt(1, QColor("#F9F6F1"));
+    p.setBrush(remplissage);
     p.drawPolygon(area);
 
     // courbe + points
@@ -264,8 +277,7 @@ void TopCard::paintEvent(QPaintEvent *)
         return;
     }
 
-    static const QColor colors[] = { QColor("#1B5E8C"), QColor("#6DB6EE"), QColor("#A9CCE9"),
-                                     QColor("#9DB7CF"), QColor("#E0BC8A") };
+    static const QColor colors[] = { kStandard, kVip, kPremium, QColor("#9DB7CF"), QColor("#E0BC8A") };
     int maxV = 1;
     for (const auto &it : m_items) maxV = qMax(maxV, it.second);
 
@@ -291,7 +303,7 @@ void TopCard::paintEvent(QPaintEvent *)
         p.setBrush(kTrack);
         p.drawRoundedRect(track, barH / 2, barH / 2);
         QRectF fill = track;
-        fill.setWidth(qMax(barH, track.width() * m_items[i].second / maxV));
+        fill.setWidth(track.width() * m_items[i].second / maxV);
         p.setBrush(colors[i]);
         p.drawRoundedRect(fill, barH / 2, barH / 2);
 
