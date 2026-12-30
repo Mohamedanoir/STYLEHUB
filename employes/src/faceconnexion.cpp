@@ -2,8 +2,6 @@
 
 #include <QBuffer>
 #include <QCamera>
-#include <QCameraDevice>
-#include <QComboBox>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDir>
@@ -115,37 +113,6 @@ public:
     {
         setWindowTitle(m_inscrit ? tr("Enregistrer mon visage") : tr("Connexion par visage"));
         auto *layout = new QVBoxLayout(this);
-        auto *choixCamera = new QComboBox(this);
-        choixCamera->setAccessibleName(tr("Caméra"));
-        const auto cameras = QMediaDevices::videoInputs();
-        const auto estVirtuelle = [](const QCameraDevice &camera) {
-            const auto nom = camera.description().toCaseFolded();
-            return nom.contains("virtual") || nom.contains("virtuelle") || nom.contains("obs")
-                || nom.contains("droidcam") || nom.contains("manycam") || nom.contains("snap camera");
-        };
-        int selection = -1;
-        for (int i = 0; i < cameras.size(); ++i) {
-            choixCamera->addItem(cameras[i].description());
-            if (!estVirtuelle(cameras[i]) && (selection < 0 || cameras[i].isDefault()))
-                selection = i;
-        }
-        if (!cameras.isEmpty()) {
-            choixCamera->setCurrentIndex(qMax(0, selection));
-            m_camera.setCameraDevice(cameras.at(choixCamera->currentIndex()));
-            layout->addWidget(choixCamera);
-        }
-        connect(choixCamera, &QComboBox::currentIndexChanged, this, [this, cameras](int index) {
-            if (index < 0 || index >= cameras.size())
-                return;
-            m_camera.stop();
-            m_ignorerImage = m_attente;
-            m_candidat = 0;
-            m_image.clear();
-            m_frame = {};
-            afficher({}, QColor("#dc3535"));
-            m_camera.setCameraDevice(cameras.at(index));
-            m_camera.start();
-        });
         m_apercu = new QLabel(this);
         m_apercu->setFixedSize(560, 420);
         m_apercu->setAlignment(Qt::AlignCenter);
@@ -178,20 +145,16 @@ public:
         connect(&m_camera, &QCamera::errorOccurred, this,
                 [this](QCamera::Error, const QString &erreur) { m_statut->setText(erreur); });
         connect(&m_video, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame &frame) {
-            if (m_attente || (m_intervalle.isValid() && m_intervalle.elapsed() < 180))
+            if (!m_ready || m_attente || (m_intervalle.isValid() && m_intervalle.elapsed() < 180))
                 return;
             m_frame = frame.toImage().scaled(640, 480, Qt::KeepAspectRatio, Qt::SmoothTransformation);
             if (m_frame.isNull())
                 return;
-            m_intervalle.start();
-            if (!m_ready) {
-                afficher({}, QColor("#dc3535"));
-                return;
-            }
             QBuffer buffer;
             buffer.open(QIODevice::WriteOnly);
             if (!m_frame.save(&buffer, "JPEG", 82))
                 return;
+            m_intervalle.start();
             m_attente = true;
             m_worker.write(buffer.data().toBase64() + '\n');
         });
@@ -217,13 +180,11 @@ public:
 
     bool demarrer()
     {
-        if (m_camera.cameraDevice().isNull()) {
+        if (QMediaDevices::defaultVideoInput().isNull()) {
             m_statut->setText(tr("Aucune caméra détectée. Vérifiez sa connexion et les autorisations Windows."));
             return false;
         }
-        m_camera.start();
-        const QDir dossier(qEnvironmentVariable("FASHIONOVA_FACE_DIR",
-            QCoreApplication::applicationDirPath() + "/face"));
+        const QDir dossier(QCoreApplication::applicationDirPath() + "/face");
         QString python = qEnvironmentVariable("FASHIONOVA_FACE_PYTHON");
         if (python.isEmpty() && dossier.exists("python/python.exe"))
             python = dossier.filePath("python/python.exe");
@@ -263,8 +224,8 @@ private:
     void moteurIndisponible()
     {
         m_ready = false;
-        m_attente = false;
-        m_statut->setText(tr("Aperçu caméra. Pour activer la reconnaissance, configurez Python, OpenCV et les modèles Face ID."));
+        m_camera.stop();
+        m_statut->setText(tr("Le moteur Face ID est indisponible. Vérifiez Python, OpenCV et les modèles."));
     }
 
     void afficher(const QJsonArray &box, const QColor &couleur)
@@ -297,14 +258,11 @@ private:
         if (etat == QStringLiteral("ready")) {
             m_ready = true;
             afficher({}, QColor("#dc3535"));
+            m_camera.start();
             m_statut->setText(tr("Regardez la caméra, un seul visage à la fois."));
             return;
         }
         m_attente = false;
-        if (m_ignorerImage) {
-            m_ignorerImage = false;
-            return;
-        }
         Visage visage{};
         const auto gabarit = resultat.value("descriptor").toString();
         if (etat != QStringLiteral("face") || !decoder(gabarit, visage)) {
@@ -372,7 +330,6 @@ private:
     double m_depart = 0;
     bool m_ready = false;
     bool m_attente = false;
-    bool m_ignorerImage = false;
     bool m_mouvementObserve = false;
     QLabel *m_apercu = nullptr;
     QLabel *m_statut = nullptr;

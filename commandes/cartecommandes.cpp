@@ -266,7 +266,8 @@ void CarteCommandes::paintEvent(QPaintEvent *)
     for (const auto &commande : marqueurs) {
         const auto objet = commande.toObject();
         const auto statut = objet.value("status").toString();
-        const QColor couleur = statut.contains(QStringLiteral("Livr"), Qt::CaseInsensitive) ? QColor("#10b981")
+        const QColor couleur = statut.contains(QStringLiteral("Annul"), Qt::CaseInsensitive) ? QColor("#dc2626")
+            : statut.contains(QStringLiteral("Livr"), Qt::CaseInsensitive) ? QColor("#10b981")
             : statut.contains(QStringLiteral("cours"), Qt::CaseInsensitive) ? QColor("#f59e0b") : QColor("#2563eb");
         marqueur(objet.value("lat").toDouble(), objet.value("lon").toDouble(), couleur);
     }

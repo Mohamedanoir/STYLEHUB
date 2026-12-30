@@ -38,7 +38,6 @@ public:
 
     void rechargerEmployes();
     void actualiserArticlesAssocies();
-    void rafraichirStatistiques();
 
 signals:
     void basculerNavigationDemandee();
@@ -82,6 +81,7 @@ private:
     int  nbPages() const;                       // nombre de pages du tableau
     void afficherMaquetteDansTableau(const QString &id);   // page de la maquette + ligne surlignée
     void construirePagination(int nbPages);
+    void rafraichirStatistiques();
     void remplirFormulaire(const QString &id);
     Maquette lireFormulaire() const;    // lit tous les champs du formulaire
     QMap<QString, double> lireMesuresDuType() const;   // mesures affichées pour le type choisi

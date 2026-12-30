@@ -27,6 +27,7 @@
 
 class QButtonGroup;
 class CarteCommandes;
+class ArduinoSerialWorker;
 
 class CommandesPage : public QMainWindow
 {
@@ -80,10 +81,12 @@ private slots:
     void onAiResponseReceived(QNetworkReply *reply);
 
     void actualiserTableau();
-    void afficherCommandeEnregistree(const QString &id);
     void filtrerTableau();
     void onDonutAnimationStep(const QVariant &val);
     void recalculerDelaiLivraisonEstime();
+    void actualiserPortsArduino();
+    void basculerConnexionArduino();
+    void traiterMessageArduino(const QString &message);
 
 private:
     CommandeAnwer cTmp;
@@ -130,6 +133,10 @@ private:
 
     QLineEdit *searchEdit;
     QLineEdit *searchListe = nullptr;
+    QComboBox *arduinoPortCombo = nullptr;
+    QPushButton *arduinoConnectButton = nullptr;
+    QLabel *arduinoStatusLabel = nullptr;
+    ArduinoSerialWorker *arduinoSerial = nullptr;
     QList<QPushButton *> boutonsPages;
     int pageCommandes = 1;
     QTableWidget *ordersTable;
@@ -163,12 +170,13 @@ private:
     CarteCommandes *carteIntegree = nullptr;
 #endif
     QLabel *donutLabel;
-    QLabel *pourcentagesDonut[3]{};
+    QLabel *pourcentagesDonut[4]{};
     QVariantAnimation *donutAnim;
     QLabel *govBarChartLabel; // Label du graphique en barres réelles
     int animCountLivree;
     int animCountEnCours;
     int animCountPrete;
+    int animCountAnnulee;
     int animTotalCmd;
 
     // Labels KPI

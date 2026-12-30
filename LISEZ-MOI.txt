@@ -1,20 +1,7 @@
 FashionNova - Integration-Finale
 ================================
 
-Compiler depuis GitHub dans Qt Creator
--------------------------------------
-Telecharger la branche Integration-Finale et extraire le ZIP. Dans Qt Creator,
-ouvrir HighFashionWorkshop.pro a la racine du dossier extrait. Choisir le kit
-Desktop Qt 6.7.3 MinGW 64-bit (MinGW 11.2), puis Configurer le projet.
-Installer Qt Multimedia et Qt PDF pour ce kit si qmake signale un module
-manquant. Qt SVG et Qt Print Support font aussi partie des modules utilises.
-Qt WebEngine est facultatif : MinGW utilise la carte Qt integree.
-
-Ctrl+B compile le projet en mode Debug. Ctrl+R lance l'application. Les
-reglages Qt Creator et les fichiers de compilation sont crees localement.
-Le lancement demande la configuration Oracle ODBC decrite ci-dessous. Les
-modeles Face ID sont requis pour la reconnaissance faciale.
-
+Ouvrir HighFashionWorkshop.pro avec Qt Creator et un kit Qt avec Qt Multimedia.
 Le menu lateral donne acces aux modules Clients, Maquettes, Commandes,
 Employes, Articles et Machines.
 
@@ -78,9 +65,6 @@ et face_recognition_sface_2021dec.onnx. Installer opencv-python-headless 4.12
 dans l'environnement Python choisi, ou dans face/packages si le Python
 portable est configure pour utiliser ce dossier. Au besoin definir
 FASHIONOVA_FACE_PYTHON avec le chemin vers python.exe.
-Dans Qt Creator, FASHIONOVA_FACE_DIR peut indiquer un dossier face deja
-configure, depuis l'environnement d'execution du projet. L'apercu camera
-s'ouvre aussi pendant le chargement du moteur de reconnaissance.
 
 Dans le login saisir son ID et son mot de passe, puis choisir Enregistrer mon
 visage. La capture enregistre une image temoin et son descripteur dans Oracle.

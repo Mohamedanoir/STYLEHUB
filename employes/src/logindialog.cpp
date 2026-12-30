@@ -42,8 +42,8 @@ LoginDialog::LoginDialog(QWidget *parent)
         setStyleSheet(QString::fromUtf8(styleFile.readAll()) +
                       QStringLiteral("\nQDialog#LoginDialog{background-color:#F4EBDF;}"));
 
-    ui->lblLogin->setText(tr("Identifiant de connexion"));
-    ui->loginEdit->setPlaceholderText(tr("nom.prenom 251fsh0001"));
+    ui->lblLogin->setText(QStringLiteral("ID Employé"));
+    ui->loginEdit->setPlaceholderText(QStringLiteral("Entrez votre ID, ex. 1"));
     ui->roleCombo->setCurrentIndex(-1);
 
     ajouterIcone(ui->loginEdit, QStringLiteral(":/employes/images/utilisateur.png"), true);
@@ -151,7 +151,7 @@ void LoginDialog::activerConnexion(const Employe &employe)
 
     QSettings settings;
     if (ui->checkSouvenir->isChecked())
-        settings.setValue(QStringLiteral("login/employeeId"), employe.identifiantConnexion());
+        settings.setValue(QStringLiteral("login/employeeId"), employe.code());
     else
         settings.remove(QStringLiteral("login/employeeId"));
 

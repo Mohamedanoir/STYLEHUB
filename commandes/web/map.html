@@ -229,7 +229,8 @@
 
             orders.forEach(c => {
                 let col = "#2563EB";
-                if (c.status.indexOf("Livr") !== -1) col = "#10B981";
+                if (c.status.toLowerCase().indexOf("annul") !== -1) col = "#DC2626";
+                else if (c.status.indexOf("Livr") !== -1) col = "#10B981";
                 else if (c.status.indexOf("cours") !== -1) col = "#F59E0B";
 
                 const m = L.marker([parseFloat(c.lat), parseFloat(c.lon)], { icon: createPin(col) }).addTo(map);
@@ -258,6 +259,7 @@
                     ● <span style="color:#10B981; font-weight:600;">Livrée</span> &nbsp;|&nbsp;
                     ● <span style="color:#F59E0B; font-weight:600;">En cours</span> &nbsp;|&nbsp;
                     ● <span style="color:#2563EB; font-weight:600;">Prête</span>
+                    &nbsp;|&nbsp; ● <span style="color:#DC2626; font-weight:600;">Annulée</span>
                 </div>
             `;
             return div;

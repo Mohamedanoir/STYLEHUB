@@ -1,5 +1,4 @@
 #include "statswidgets.h"
-#include "statistiquesstyle.h"
 
 #include <QFontMetricsF>
 #include <QPainter>
@@ -17,9 +16,9 @@ const QColor kNavy("#0B2A4A");
 const QColor kText("#1F3A57");
 const QColor kBorder("#E6D8C4");
 const QColor kTrack("#F2EAE0");
-const QColor kStandard = StatistiquesStyle::couleur(0);
-const QColor kVip = StatistiquesStyle::couleur(1);
-const QColor kPremium = StatistiquesStyle::couleur(2);
+const QColor kStandard("#0B2A4A");
+const QColor kVip("#C89642");
+const QColor kPremium("#628DAA");
 
 // pas « rond » (1, 2, 5 × 10^k) supérieur ou égal à v
 double niceStep(double v)
@@ -88,7 +87,6 @@ DonutCard::DonutCard(QWidget *parent)
 void DonutCard::setData(int standard, int vip, int premium)
 {
     m_std = standard; m_vip = vip; m_prem = premium;
-    StatistiquesStyle::animer(this);
     update();
 }
 
@@ -163,7 +161,6 @@ EvolutionCard::EvolutionCard(QWidget *parent)
 void EvolutionCard::setData(const QStringList &labels, const QVector<double> &values)
 {
     m_labels = labels; m_values = values;
-    StatistiquesStyle::animer(this);
     update();
 }
 
@@ -251,7 +248,6 @@ TopCard::TopCard(QWidget *parent)
 void TopCard::setData(const QVector<QPair<QString, int>> &items)
 {
     m_items = items;
-    StatistiquesStyle::animer(this);
     m_btnVoirPlus->setVisible(m_items.size() > 5);
     m_btnVoirPlus->raise();
     update();

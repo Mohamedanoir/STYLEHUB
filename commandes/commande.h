@@ -32,6 +32,7 @@ public:
 
     static QString idOracle(const QString &id);
     static QString idAffiche(const QString &id);
+    static QString idPourTable(const QString &id, const QString &table);
     void setArticleCatalogue(const QString &id) { idArticleCatalogue = id; }
 
     // Méthodes CRUD

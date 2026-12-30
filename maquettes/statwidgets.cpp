@@ -1,5 +1,4 @@
 #include "statwidgets.h"
-#include "../statistiquesstyle.h"
 
 #include <QEvent>
 #include <QHelpEvent>
@@ -11,12 +10,17 @@
 
 QColor couleurSerie(int i)
 {
-    return StatistiquesStyle::couleur(i);
+    static const QColor c[] = { QColor("#0B2D52"), QColor("#7EA6D8"), QColor("#B8D2EE"),
+                                QColor("#F1CFA6"), QColor("#C59A62"), QColor("#7D8597"),
+                                QColor("#3F6E9E"), QColor("#8C5A2B") };
+    return c[i % 8];
 }
 
 static QColor couleurBarre(int i)
 {
-    return StatistiquesStyle::couleur(i);
+    static const QColor c[] = { QColor("#0B2D52"), QColor("#8DB4E2"), QColor("#C9DCF0"),
+                                QColor("#B4C3D3"), QColor("#EDCFA6") };
+    return c[i % 5];
 }
 
 static const QColor TEXTE("#1F2A3D");
@@ -25,7 +29,7 @@ static const QColor TEXTE_DOUX("#5B6472");
 // ---------------------------------------------------------------- Donut
 DonutChart::DonutChart(QWidget *parent) : QWidget(parent) { setMinimumSize(300, 175); }
 
-void DonutChart::setDonnees(const QList<QPair<QString, int>> &d) { m_d = d; StatistiquesStyle::animer(this); update(); }
+void DonutChart::setDonnees(const QList<QPair<QString, int>> &d) { m_d = d; update(); }
 
 void DonutChart::paintEvent(QPaintEvent *)
 {
@@ -111,7 +115,7 @@ void DonutChart::paintEvent(QPaintEvent *)
 // ---------------------------------------------------------------- Courbe
 LineChart::LineChart(QWidget *parent) : QWidget(parent) { setMinimumSize(300, 175); }
 
-void LineChart::setDonnees(const QList<QPair<QString, int>> &d) { m_d = d; StatistiquesStyle::animer(this); update(); }
+void LineChart::setDonnees(const QList<QPair<QString, int>> &d) { m_d = d; update(); }
 
 void LineChart::paintEvent(QPaintEvent *)
 {
@@ -185,7 +189,6 @@ void BarChart::setDonnees(const QList<QPair<QString, int>> &d)
 {
     m_d = d;
     m_dates.clear();
-    StatistiquesStyle::animer(this);
     update();
 }
 
@@ -197,7 +200,6 @@ void BarChart::setDonneesAvecDates(const QList<QPair<QString, QPair<int, QDate>>
         m_d.append({e.first, e.second.first});
     }
     // plus de flèche ni de date : m_dates reste vide
-    StatistiquesStyle::animer(this);
     update();
 }
 

@@ -1,8 +1,6 @@
 QT += widgets sql multimedia
 
 CONFIG += c++17
-# Les vidéos de Maquettes alourdissent le C++ généré par rcc en mode standard.
-win32-g++: CONFIG += resources_big
 TEMPLATE = app
 TARGET = HighFashionWorkshop
 
@@ -41,15 +39,15 @@ HEADERS += maquettes/maquettespage.h \
 FORMS += maquettes/maquettespage.ui
 RESOURCES += maquettes/maquettes.qrc
 
-win32: LIBS += -lcrypt32
+win32: LIBS += -lcrypt32 -ladvapi32
 
 QT += network printsupport
 qtHaveModule(webenginewidgets) {
     QT += webenginewidgets
     DEFINES += FASHIONOVA_WEBENGINE
 }
-SOURCES += commandes/commande.cpp commandes/commandespage.cpp
-HEADERS += commandes/commande.h commandes/commandespage.h commandes/AnimatedBotButton.h
+SOURCES += commandes/commande.cpp commandes/commandespage.cpp commandes/arduinoserial.cpp
+HEADERS += commandes/commande.h commandes/commandespage.h commandes/arduinoserial.h commandes/AnimatedBotButton.h
 RESOURCES += commandes/commandes.qrc
 
 SOURCES += commandes/cartecommandes.cpp
@@ -74,4 +72,3 @@ FORMS += machines/src/machine.ui machines/forms/machinesdetailsdialog.ui
 RESOURCES += machines/machines.qrc
 
 HEADERS += $$PWD/fashionovapdf.h
-HEADERS += $$PWD/statistiquesstyle.h
