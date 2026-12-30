@@ -8,8 +8,12 @@
 #include "articles/articlespage.h"
 #include "articles/modulepage.h"
 #include "machines/src/machine.h"
+#include "convoyeurarduino.h"
+#include "notificationarduino.h"
+#include "alertearduino.h"
 
 #include <QColor>
+#include <QShortcut>
 #include <QDate>
 #include <QDialog>
 #include <QAbstractItemView>
@@ -370,6 +374,7 @@ MainWindow::MainWindow(QWidget *parent)
     modules->addWidget(vueCommandes);
     vueEmployes = new EmployesPage(modules);
     auto *vueArticles = new ArticlesPage(modules);
+    vueArticlesPage = vueArticles;
     modules->addWidget(vueEmployes);
     modules->addWidget(vueArticles);
     vueMachines = new MachinesModulePage(modules);
@@ -502,6 +507,80 @@ void MainWindow::definirSession(const Employe &employe)
         modules->hide();
     vueEmployes->definirSession(employe);
     vueMachines->definirUtilisateur(employe.prenom + QStringLiteral(" ") + employe.nom);
+}
+
+void MainWindow::definirArduino(ArduinoConvoyeur *arduino)
+{
+    if (!arduino || !centralWidget())
+        return;
+    if (!notifArduino)
+        notifArduino = new NotificationsArduino(centralWidget());
+    auto *notif = notifArduino;
+    if (!fenetreAlerte) {
+        fenetreAlerte = new AlerteArduino(this);
+        connect(fenetreAlerte, &AlerteArduino::voirArticleDemande, this, [this](int id) {
+            const int articles = ui->stackPages->indexOf(ui->pageArticles);
+            if (!modulesAutorises.contains(articles) || !naviguerModule) {
+                QMessageBox::information(this, tr("Module Articles"),
+                                         tr("Votre profil n'a pas accès au module Articles."));
+                return;
+            }
+            naviguerModule(articles, {});
+            if (vueArticlesPage && id >= 0)
+                vueArticlesPage->selectionnerArticle(id);
+            raise();
+            activateWindow();
+        });
+    }
+    auto *alerte = fenetreAlerte;
+    connect(alerte, &AlerteArduino::fermee, notif, &NotificationsArduino::masquerAlarme, Qt::UniqueConnection);
+    // Fenêtre d'alerte : s'ouvre quand le buzzer se déclenche, se résout quand un article repasse
+    connect(arduino, &ArduinoConvoyeur::alarmeDeclenchee, alerte, &AlerteArduino::declencher);
+    connect(arduino, &ArduinoConvoyeur::alarmeArretee, alerte, [alerte](int) { alerte->resoudre(); });
+    connect(arduino, &ArduinoConvoyeur::sessionTerminee, alerte, [alerte] { alerte->resoudre(); });
+
+    connect(arduino, &ArduinoConvoyeur::sessionDemarree, notif, &NotificationsArduino::afficherSession);
+    connect(arduino, &ArduinoConvoyeur::compteurMisAJour, this,
+            [this, notif](int id, const QString &nom, int total, int stock) {
+        notif->afficherCompteur(id, nom, total, stock);
+        if (vueArticlesPage)
+            vueArticlesPage->actualiserStock();    // le tableau Articles suit en direct
+    });
+    connect(arduino, &ArduinoConvoyeur::alarmeDeclenchee, notif, &NotificationsArduino::afficherAlarme);
+    connect(arduino, &ArduinoConvoyeur::alarmeArretee, notif, [notif](int) { notif->masquerAlarme(); });
+    connect(arduino, &ArduinoConvoyeur::sessionTerminee, notif, [notif] {
+        notif->masquerAlarme();
+        notif->masquerCompteur();
+    });
+    connect(arduino, &ArduinoConvoyeur::erreurIntegration, notif,
+            [notif](const QString &message) { notif->afficherInfo(message, true); });
+    connect(arduino, &ArduinoConvoyeur::connexionChangee, notif, [notif](bool connecte, const QString &port) {
+        notif->afficherInfo(connecte ? tr("Carte connectée sur %1").arg(port)
+                                     : tr("Carte ArduinoConvoyeur déconnectée (%1)").arg(port), !connecte);
+    });
+
+    // Simulation (sans carte) : F9 ouvre / résout l'alerte du convoyeur pour la voir à l'écran
+    auto *simulation = new QShortcut(QKeySequence(Qt::Key_F9), this);
+    simulation->setContext(Qt::ApplicationShortcut);
+    connect(simulation, &QShortcut::activated, this, [this, alerte, notif] {
+        if (alerte->estActive()) {
+            alerte->resoudre();
+            notif->masquerAlarme();
+        } else {
+            notif->afficherAlarme(1, tr("Test"));
+            alerte->declencher(1, tr("Test (simulation F9)"));
+        }
+    });
+
+    // La session ArduinoConvoyeur a pu démarrer avant l'ouverture de cette fenêtre
+    if (arduino->idCourant() >= 0) {
+        notif->afficherCompteur(arduino->idCourant(), arduino->nomCourant(),
+                                arduino->totalCourant(), arduino->stockCourant());
+        if (arduino->alarmeActive()) {
+            notif->afficherAlarme(arduino->idCourant(), arduino->nomCourant());
+            alerte->declencher(arduino->idCourant(), arduino->nomCourant());
+        }
+    }
 }
 
 MainWindow::~MainWindow()

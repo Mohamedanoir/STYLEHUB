@@ -98,3 +98,37 @@ bool Article::existe(const QString &id)
     q.bindValue(":id", id);
     return q.exec() && q.next() && q.value(0).toInt() > 0;
 }
+
+// ---------- INTEGRATION ARDUINO ----------
+bool Article::infosStock(int id, QString *nom, int *stock)
+{
+    QSqlQuery q;
+    q.prepare("SELECT NOM_ARTICLE, QUANTITE_STOCK FROM ARTICLES WHERE ID_ARTICLE=:id");
+    q.bindValue(":id", id);
+    if (!q.exec() || !q.next()) return false;
+    if (nom)   *nom = q.value(0).toString();
+    if (stock) *stock = q.value(1).toInt();
+    return true;
+}
+
+// Ajoute `quantite` unités au stock de l'article ; un article en rupture repasse « Disponible ».
+bool Article::incrementerStock(int id, int quantite, QString *erreur)
+{
+    if (quantite <= 0) return true;
+    QSqlQuery q;
+    q.prepare("UPDATE ARTICLES SET QUANTITE_STOCK = NVL(QUANTITE_STOCK, 0) + :n, "
+              "STATUT = CASE WHEN STATUT = 'Rupture de stock' THEN 'Disponible' ELSE STATUT END "
+              "WHERE ID_ARTICLE = :id");
+    q.bindValue(":n", quantite);
+    q.bindValue(":id", id);
+    if (!q.exec()) {
+        if (erreur) *erreur = q.lastError().text();
+        qDebug() << "incrementerStock :" << q.lastError().text();
+        return false;
+    }
+    if (q.numRowsAffected() <= 0) {
+        if (erreur) *erreur = QStringLiteral("article introuvable");
+        return false;
+    }
+    return true;
+}

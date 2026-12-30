@@ -16,6 +16,10 @@ namespace Ui { class MainWindow; }
 QT_END_NAMESPACE
 
 class Employe;
+class ArduinoConvoyeur;
+class ArticlesPage;
+class NotificationsArduino;
+class AlerteArduino;
 class EmployesPage;
 class MachinesModulePage;
 class DonutCard;
@@ -35,6 +39,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
     void definirSession(const Employe &employe);
+    void definirArduino(ArduinoConvoyeur *arduino);   // notifications convoyeur sur tous les modules
 
 signals:
     void deconnexionDemandee();
@@ -74,6 +79,9 @@ private:
     Ui::MainWindow *ui;
     EmployesPage *vueEmployes = nullptr;
     MachinesModulePage *vueMachines = nullptr;
+    ArticlesPage *vueArticlesPage = nullptr;
+    NotificationsArduino *notifArduino = nullptr;
+    AlerteArduino *fenetreAlerte = nullptr;
     QPixmap bannerPix;
     DonutCard *statDonut = nullptr;
     EvolutionCard *statEvolution = nullptr;

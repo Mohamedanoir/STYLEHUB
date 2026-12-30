@@ -201,6 +201,21 @@ ArticlesPage::~ArticlesPage(){delete ui;}
 
 void ArticlesPage::actualiser(){loadData();}
 
+void ArticlesPage::actualiserStock(){A=Article::afficher();refresh();}
+
+void ArticlesPage::selectionnerArticle(int id){
+    ui->search->clear();ui->gSearch->clear();   // aucun filtre ne doit masquer la ligne
+    A=Article::afficher();refresh();
+    for(int r=0;r<view.size();++r){
+        if(A[view[r]].getId().toInt()==id){
+            ui->tb->selectRow(r);
+            ui->tb->scrollToItem(ui->tb->item(r,1),QAbstractItemView::PositionAtCenter);
+            return;
+        }
+    }
+    QMessageBox::information(this,tr("Article introuvable"),tr("L'article %1 n'existe pas dans la table ARTICLES.").arg(id));
+}
+
 void ArticlesPage::stockAssistant(){showStockAssistant(this,A);}
 
 // Recharge la liste depuis la base Oracle (CRUD : Afficher) puis réaffiche le tableau

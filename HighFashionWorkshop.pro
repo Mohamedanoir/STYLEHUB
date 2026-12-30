@@ -1,4 +1,4 @@
-QT += widgets sql multimedia
+QT += widgets sql multimedia serialport
 
 CONFIG += c++17
 TEMPLATE = app
@@ -74,4 +74,6 @@ FORMS += machines/src/machine.ui machines/forms/machinesdetailsdialog.ui
 RESOURCES += machines/machines.qrc
 
 HEADERS += $$PWD/fashionovapdf.h
-QT += serialport
+HEADERS += $$PWD/statistiquesstyle.h
+SOURCES += convoyeurarduino.cpp notificationarduino.cpp alertearduino.cpp
+HEADERS += convoyeurarduino.h notificationarduino.h alertearduino.h

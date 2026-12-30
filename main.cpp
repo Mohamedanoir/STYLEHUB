@@ -1,8 +1,11 @@
 #include "connection.h"
+#include "convoyeurarduino.h"
+#include "arduino.h"
 #include "mainwindow.h"
 #include "employes/src/logindialog.h"
 
 #include <QApplication>
+#include <QDebug>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QSettings>
@@ -257,6 +260,21 @@ int main(int argc, char *argv[])
         return 1;
     }
     configuration.setValue("oracle/dsn", dsn);
+
+    // Carte ArduinoConvoyeur (convoyeur) : démarrée une fois Oracle connecté, vivante pendant toute l'application.
+    // Chaque article compté met à jour ARTICLES.QUANTITE_STOCK même sur l'écran de connexion.
+    ArduinoConvoyeur convoyeur;
+    // Appels de write_to_arduino / read_from_arduino / read_number_from_arduino depuis main :
+    QObject::connect(&convoyeur, &ArduinoConvoyeur::connexionChangee, &app, [&convoyeur](bool connecte, const QString &) {
+        if (connecte)
+            convoyeur.write_to_arduino(QStringLiteral("STYLEHUB_QT_OK\n"));   // signale à la carte que Qt est prêt
+    });
+    QObject::connect(&convoyeur, &ArduinoConvoyeur::donneesRecues, &app, [&convoyeur](const QByteArray &) {
+        const QByteArray brut = convoyeur.read_from_arduino();         // dernier message reçu
+        const int nombre = convoyeur.read_number_from_arduino();       // -1 si ce n'est pas un nombre (ID/ALARM...)
+        qDebug() << "Reçu de l'ArduinoConvoyeur :" << brut.trimmed() << "| nombre :" << nombre;
+    });
+    convoyeur.demarrer();
     const QDir polices(":/employes/fonts");
     for (const auto &fichier : polices.entryList({"*.ttf"}, QDir::Files))
         QFontDatabase::addApplicationFont(polices.filePath(fichier));
@@ -278,6 +296,7 @@ int main(int argc, char *argv[])
         {
             MainWindow fenetre;
             fenetre.definirSession(employe);
+            fenetre.definirArduino(&convoyeur);
             QEventLoop session;
             QObject::connect(&app, &QApplication::lastWindowClosed, &session, &QEventLoop::quit);
             QObject::connect(&fenetre, &MainWindow::deconnexionDemandee, &session, [&] {
