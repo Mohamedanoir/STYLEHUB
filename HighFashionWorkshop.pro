@@ -8,12 +8,14 @@ TARGET = HighFashionWorkshop
 msvc: QMAKE_CXXFLAGS += /utf-8
 
 SOURCES += main.cpp \
+           arduino.cpp \
            connection.cpp \
            client.cpp \
            mainwindow.cpp \
            statswidgets.cpp
 
 HEADERS += mainwindow.h \
+           arduino.h \
            connection.h \
            client.h \
            statswidgets.h
@@ -70,3 +72,4 @@ FORMS += machines/src/machine.ui machines/forms/machinesdetailsdialog.ui
 RESOURCES += machines/machines.qrc
 
 HEADERS += $$PWD/fashionovapdf.h
+QT += serialport

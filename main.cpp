@@ -19,6 +19,14 @@
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #include <wincrypt.h>
+#include "arduino.h"
+#include <QDebug>
+#include <QSqlDatabase>
+#include <QSqlQuery>
+#include <QSqlError>
+#include <QRegularExpression>
+#include <QMessageBox>
+#include "employes/src/employespage.h"
 #endif
 
 static QJsonObject identifiantsOracleLocaux()
@@ -51,6 +59,168 @@ static QJsonObject identifiantsOracleLocaux()
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    Arduino arduino;
+    QObject::connect(
+        &arduino, &Arduino::ligneRecue,
+        &app, [](const QString &ligne) {
+            qInfo().noquote() << "Arduino :" << ligne;
+
+            // Traiter seulement les messages contenant un UID.
+            static const QRegularExpression format(
+                QStringLiteral(
+                    "^UID:\\s*([0-9A-Fa-f]{8}|"
+                    "[0-9A-Fa-f]{14}|[0-9A-Fa-f]{20})$"));
+
+            const auto resultat = format.match(ligne);
+            if (!resultat.hasMatch())
+                return;
+
+            const QString uid = resultat.captured(1).toUpper();
+
+            // Traiter les cartes pendant une session ouverte.
+            MainWindow *fenetre = nullptr;
+
+            for (QWidget *widget : QApplication::topLevelWidgets()) {
+                auto *candidate = qobject_cast<MainWindow *>(widget);
+
+                if (candidate && candidate->isVisible()) {
+                    fenetre = candidate;
+                    break;
+                }
+            }
+
+            if (!fenetre)
+                return;
+
+            // Notification sans bloquer la réception série.
+            const auto notifier =
+                [fenetre](const QString &texte, bool succes) {
+                    auto *message = new QMessageBox(
+                        succes ? QMessageBox::Information
+                               : QMessageBox::Warning,
+                        QStringLiteral("Présence RFID"),
+                        texte,
+                        QMessageBox::Ok,
+                        fenetre);
+
+                    message->setAttribute(Qt::WA_DeleteOnClose);
+                    message->setTextFormat(Qt::PlainText);
+                    message->setModal(false);
+                    message->show();
+                };
+
+            QSqlDatabase db = QSqlDatabase::database(
+                QSqlDatabase::defaultConnection, false);
+
+            if (!db.isOpen() || !db.transaction()) {
+                notifier("Connexion Oracle indisponible.", false);
+                return;
+            }
+
+            QSqlQuery recherche(db);
+            recherche.prepare(
+                "SELECT ID_EMPLOYE, NOM_EMPLOYE, PRENOM_EMPLOYE "
+                "FROM EMPLOYES "
+                "WHERE UPPER(TRIM(CODE)) = ? "
+                "FOR UPDATE NOWAIT");
+
+            recherche.addBindValue(uid);
+
+            if (!recherche.exec()) {
+                const QString erreur = recherche.lastError().text();
+                db.rollback();
+
+                qWarning().noquote() << erreur;
+                notifier(
+                    "Impossible de vérifier la carte dans Oracle.\n"
+                    "Vérifie la connexion et la colonne EMPLOYES.CODE.",
+                    false);
+                return;
+            }
+
+            if (!recherche.next()) {
+                recherche.finish();
+                db.rollback();
+
+                notifier(
+                    "Carte inconnue : aucun employé associé.",
+                    false);
+                return;
+            }
+
+            const qlonglong id =
+                recherche.value(0).toLongLong();
+
+            const QString nom =
+                recherche.value(1).toString();
+
+            const QString prenom =
+                recherche.value(2).toString();
+
+            // Refuser une association ambiguë.
+            if (recherche.next()) {
+                recherche.finish();
+                db.rollback();
+
+                notifier(
+                    "Cette carte est associée à plusieurs employés.",
+                    false);
+                return;
+            }
+
+            recherche.finish();
+
+            QSqlQuery modification(db);
+            modification.prepare(
+                "UPDATE EMPLOYES "
+                "SET ETAT_PRESENCE = 'PRESENT' "
+                "WHERE ID_EMPLOYE = ?");
+
+           modification.addBindValue(QString::number(id));
+
+            const bool execute = modification.exec();
+            const qint64 lignes = modification.numRowsAffected();
+            const QString erreur = modification.lastError().text();
+            modification.finish();
+
+            if (!execute || lignes != 1) {
+                db.rollback();
+
+                qWarning().noquote() << erreur;
+                notifier(
+                    "La présence n'a pas pu être enregistrée.",
+                    false);
+                return;
+            }
+
+            if (!db.commit()) {
+                db.rollback();
+                notifier(
+                    "La validation de la présence a échoué.",
+                    false);
+                return;
+            }
+
+            // Actualiser immédiatement la liste des employés.
+            for (auto *page :
+                 fenetre->findChildren<EmployesPage *>()) {
+                page->actualiser();
+            }
+
+            notifier(
+                QStringLiteral("%1 %2 est présent.")
+                    .arg(prenom, nom),
+                true);
+        });
+
+    QString erreurArduino;
+
+    if (arduino.ouvrir("COM3", &erreurArduino)) {
+        qInfo() << "Arduino connecte sur COM3";
+    } else {
+        qWarning().noquote()
+        << "Connexion Arduino impossible :" << erreurArduino;
+    }
     app.setApplicationName("HighFashionWorkshop");
     app.setOrganizationName("FashioNova");
 
